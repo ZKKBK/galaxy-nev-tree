@@ -8,8 +8,6 @@ import { TreeParticles } from './TreeParticles.js';
 import { RibbonMesh } from './RibbonMesh.js';
 import { SparkBurst } from './SparkBurst.js';
 import { ShootingStar } from './ShootingStar.js';
-import { PhotoWall } from './PhotoWall.js';
-import { PhotoFireworks } from './PhotoFireworks.js';
 import { canvasPoint, isLandscapeRotated } from '../ui/MobileLandscape.js';
 import { classifyDisplay } from '../layout/displayProfile.js';
 
@@ -121,6 +119,9 @@ export class Experience {
     this.targetSnow = ATMOSPHERES.christmas.snow;
     this.snowAmount = this.targetSnow;
     this.showTreeSculpture = true;
+    this.hideGalaxy = false;
+    this.shootingStarsEnabled = true;
+    this.deliveryMode = 'logo';
     this.themeId = ATMOSPHERES.christmas.themeId;
     this.targetTheme = THEMES[this.themeId];
 
@@ -230,7 +231,6 @@ export class Experience {
 
   _initScene() {
     this.scene = new THREE.Scene();
-    this.photoScene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(47, 1, 0.1, 180);
 
     this.treeParticles = new TreeParticles(this.targetTheme);
@@ -241,17 +241,6 @@ export class Experience {
     this.ribbonMesh = new RibbonMesh(this.targetTheme);
     this.sparkBurst = new SparkBurst();
     this.shootingStars = [1.5, 4, 6.5].map((delay) => new ShootingStar(delay));
-    this.photoWall = new PhotoWall(this.renderer);
-    this.photoFireworks = new PhotoFireworks((playing, failed, completion) => {
-      if (completion) {
-        // 照片烟花期间树体已隐藏，结束时直接展示散开的粒子。
-        if (completion.hadPhotos) this.scatterFactor = 1;
-        this.setMode('SCATTER');
-      } else if (!playing && this.fireworkCountdown) {
-        this.cancelCountdown();
-      }
-      this.onPhotoFireworksChange(playing, failed);
-    }, undefined, this.playFireworksWithoutPhotos, this.onFireworkSound);
 
     this.scene.add(this.treeParticles.group);
     this.scene.add(this.sceneSculpture.group);
@@ -259,8 +248,6 @@ export class Experience {
     this.scene.add(this.ribbonMesh.mesh);
     this.scene.add(this.sparkBurst.points);
     this.scene.add(...this.shootingStars.map((star) => star.mesh));
-    this.photoScene.add(this.treeParticles.starDepthPoints);
-    this.photoScene.add(this.photoWall.group);
   }
 
   _initPostprocessing() {
@@ -378,26 +365,34 @@ export class Experience {
     if (!THEMES[themeId]) return;
     this.themeId = themeId;
     this.targetTheme = THEMES[themeId];
-    this.photoWall.setThemeAccent(this.targetTheme.accent);
     this.brandLogo?.setAccent(this.targetTheme.accent);
+    this.sceneSculpture?.setPalette?.(this.targetTheme.palette);
     this._emitStatus();
   }
 
   /** 切换节日氛围：配色主题 + 飘雪天气 + 徽标光晕同步过渡。 */
-  setAtmosphere(atmosphereId, { immediate = false } = {}) {
+  setAtmosphere(atmosphereId, { immediate = false, themeId = null } = {}) {
     const atmosphere = ATMOSPHERES[atmosphereId];
     if (!atmosphere) return;
     this.atmosphereId = atmosphere.id;
-    this.setTheme(atmosphere.themeId);
+    this.setTheme(themeId && THEMES[themeId] ? themeId : atmosphere.themeId);
     this.targetSnow = atmosphere.snow;
     if (immediate) {
       this.snowAmount = this.targetSnow;
       this.treeParticles.setSnowAmount(this.snowAmount);
     }
     const usesTree = (atmosphere.centerpiece || 'tree') === 'tree';
-    this.showTreeSculpture = usesTree;
+    this.hideGalaxy = Boolean(atmosphere.hideGalaxy);
+    this.showTreeSculpture = usesTree && !this.hideGalaxy;
     this.treeParticles.setTreeShapeVisible(usesTree);
-    this.sceneSculpture?.setScene(atmosphere, this.targetTheme, { mobile: this.mobile });
+    this.treeParticles.group.visible = !this.hideGalaxy;
+    this.shootingStarsEnabled = atmosphere.shootingStars !== false && !this.hideGalaxy;
+    for (const star of this.shootingStars) if (!this.shootingStarsEnabled) star.mesh.visible = false;
+    this.sceneSculpture?.setScene(atmosphere, this.targetTheme, {
+      mobile: this.mobile,
+      brandId: this.brandId,
+      deliveryMode: this.deliveryMode,
+    });
     this.brandLogo?.setAccent(atmosphere.logoAccent || atmosphere.accent || this.targetTheme.accent);
     this._emitStatus();
   }
@@ -411,27 +406,21 @@ export class Experience {
       : this.targetTheme.accent;
     this.brandLogo?.setBrand(brand.id, accent);
     this.treeParticles.setTopperReplaced(brand.id !== 'none');
+    this.sceneSculpture?.setBrand?.(brand.id);
     this._emitStatus();
     return this.brandId;
   }
 
+  setDeliveryMode(mode) {
+    this.deliveryMode = mode || 'logo';
+    this.sceneSculpture?.setDeliveryMode?.(this.deliveryMode);
+  }
+
   setMode(mode) {
-    this.photoFireworks.stop();
-    this.cancelCountdown();
-    if (mode !== 'FOCUS') {
-      this.focusedPhotoId = null;
-      this.hoveredPhotoId = null;
-      this.photoFocusFromPinch = false;
-      this.photoReleaseAt = Infinity;
-      this.mode = mode === 'SCATTER' ? 'SCATTER' : 'TREE';
-      this.modeBeforeFocus = this.mode;
-    } else {
-      this.mode = 'FOCUS';
-    }
-    if (this.mode !== 'SCATTER') {
-      this._reticleVisible = false;
-      this.onReticleUpdate({ visible: false });
-    }
+    this.focusedPhotoId = null;
+    this.hoveredPhotoId = null;
+    this.mode = mode === 'SCATTER' ? 'SCATTER' : 'TREE';
+    this.modeBeforeFocus = this.mode;
     this.onFocusChange(this.focusedPhotoId);
     this._emitStatus();
   }
@@ -468,15 +457,9 @@ export class Experience {
   }
 
   _updateTree(dt, pixelScale) {
-    const phase = this.countdownElapsed ?? -1;
-    const restore = this.fireworkCountdown ? THREE.MathUtils.smoothstep(phase, 3, FIREWORK_COUNTDOWN_END) : 0;
-    let countdown = Math.min(3, phase);
-    if (countdown >= 0 && this.countdownReducedMotion) {
-      countdown = Math.min(3, Math.floor(countdown) + 0.75);
-    }
-    const ornamentScatter = Math.max(this.scatterFactor, clamp(countdown / 0.65, 0, 1) * (1 - restore));
-    this.treeParticles.update(dt, this.elapsed, pixelScale, this.scatterFactor, this.introProgress, countdown, restore);
-    this.ribbonMesh.update(this.elapsed, ornamentScatter, this.lerpState.ribbonColor, this.introProgress);
+    if (this.hideGalaxy) return;
+    this.treeParticles.update(dt, this.elapsed, pixelScale, this.scatterFactor, this.introProgress);
+    this.ribbonMesh.update(this.elapsed, this.scatterFactor, this.lerpState.ribbonColor, this.introProgress);
   }
 
   resolvePhotoAtNDC(ndcX, ndcY, padding = 0) {
@@ -875,12 +858,14 @@ export class Experience {
     this.lerpState.floorHaze.lerp(tmp.set(...t.floorHaze), k);
     this.lerpState.ribbonColor.lerp(tmp.set(...t.ribbonColor), k);
 
-    this.treeParticles.setLerpedTheme(
-      this.lerpState.palette,
-      this.lerpState.starBody,
-      this.lerpState.starCore,
-      this.lerpState.skyGlow
-    );
+    if (!this.hideGalaxy) {
+      this.treeParticles.setLerpedTheme(
+        this.lerpState.palette,
+        this.lerpState.starBody,
+        this.lerpState.starCore,
+        this.lerpState.skyGlow
+      );
+    }
 
     const cu = this.compositeMat.uniforms;
     cu.u_skyBase.value.copy(this.lerpState.skyBase);
@@ -954,12 +939,10 @@ export class Experience {
     this.compositeMat.uniforms.u_aspect.value = w / h;
   }
 
-  _renderFrame(drawPhotoFireworks = true) {
-    const hideTree = drawPhotoFireworks && this.photoFireworks.hasPhotos && !this.fireworkCountdown;
-    this.treeParticles.setTreeVisible(!hideTree);
-    if (this.brandLogo) this.brandLogo.sprite.visible = this.brandLogo.sprite.visible && !hideTree;
-    if (this.sceneSculpture) this.sceneSculpture.group.visible = this.sceneSculpture.group.visible && !hideTree;
-    this.ribbonMesh.mesh.visible = !hideTree && this.showTreeSculpture !== false;
+  _renderFrame() {
+    // 提车 / 求婚不再套用银河底座，背景完全交给各自的特效层。
+    this.treeParticles.group.visible = !this.hideGalaxy;
+    this.ribbonMesh.mesh.visible = !this.hideGalaxy && this.showTreeSculpture !== false;
 
     // 1. 场景主渲染 -> mainTarget
     this.renderer.setRenderTarget(this.mainTarget);
@@ -995,15 +978,6 @@ export class Experience {
     this.quadMesh.material = this.compositeMat;
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCamera);
-
-    // 6. 独立渲染 3D 照片挂件（绕过 Bloom 与色调映射，树形态下完全跳过零开销）
-    if (!hideTree && this.photoWall.shouldRender()) {
-      this.renderer.clearDepth();
-      this.renderer.render(this.photoScene, this.camera);
-    }
-    if (drawPhotoFireworks && this.photoFireworks.scene.visible) {
-      this.renderer.render(this.photoFireworks.scene, this.photoFireworks.camera);
-    }
   }
 
   _bindEvents() {
@@ -1069,24 +1043,7 @@ export class Experience {
       const meta = this.pointerDownMeta;
       if (this.dragging.size === 1 && meta && !meta.moved && performance.now() - meta.t < 320) {
         if (e.type === 'pointerup') this.onCanvasTap();
-        let handled = false;
-        if (
-          this.photoWall.shouldRender() &&
-          (this.mode === 'SCATTER' || this.mode === 'FOCUS') &&
-          this.introProgress >= 0.72
-        ) {
-          this._setPointerNDC(e.clientX, e.clientY);
-          const hitId = this.resolvePhotoAtNDC(this._ndc.x, this._ndc.y, 4);
-          if (this.mode === 'FOCUS') {
-            this.exitFocus();
-            handled = true;
-          } else if (hitId) {
-            handled = this.focusPhoto(hitId);
-          }
-        }
-        if (!handled) {
-          this.triggerSparkAtClient(e.clientX, e.clientY);
-        }
+        this.triggerSparkAtClient(e.clientX, e.clientY);
       }
       this.dragging.delete(e.pointerId);
       if (this.dragging.size < 2) this.lastPinchDist = 0;
@@ -1113,8 +1070,8 @@ export class Experience {
 
       const dt = this.lastTs ? Math.min((now - this.lastTs) / 1000, 0.08) : 0.016;
       this.lastTs = now;
+      if (document.hidden) return;
       this.elapsed += dt;
-      if (this.elapsed >= this.photoReleaseAt) this.exitFocus();
 
       // 开场生长动画推进
       if (this.introProgress < 1) {
@@ -1136,7 +1093,7 @@ export class Experience {
         }
       }
 
-      if (!this.dragging.size && !this._handDetected && this.autoRotate && this.mode !== 'FOCUS' && !this.hoveredPhotoId) {
+      if (!this.dragging.size && this.autoRotate) {
         const rotSpeed = this.mode === 'SCATTER' ? 0.045 : 0.08;
         this.targetYaw += dt * rotSpeed;
       }
@@ -1146,15 +1103,8 @@ export class Experience {
       this.pitch += (this.targetPitch - this.pitch) * camDamp;
       this.distance += (this.targetDistance - this.distance) * camDamp;
 
-      const targetScatter =
-        this.mode === 'SCATTER' || (this.mode === 'FOCUS' && this.modeBeforeFocus === 'SCATTER')
-          ? 1.0
-          : 0.0;
+      const targetScatter = this.mode === 'SCATTER' ? 1.0 : 0.0;
       this.scatterFactor += (targetScatter - this.scatterFactor) * (1 - Math.exp(-dt * 3.4));
-      const treeReady = this.introCompleted && this.scatterFactor < 0.03;
-      this._advanceCountdown(dt, treeReady);
-      const showReady = treeReady && !this.fireworkCountdown;
-      this.photoFireworks.update(dt, showReady, this.renderW, this.renderH, this.targetTheme.accent);
 
       this._lerpTheme(dt);
       this._updateCamera();
@@ -1166,31 +1116,23 @@ export class Experience {
         scatter: this.scatterFactor,
         introProgress: this.introProgress,
         countdownVisibility: this.treeParticles.topperVisibility,
-        treeVisible: !(this.photoFireworks.hasPhotos && !this.fireworkCountdown),
+        treeVisible: this.atmosphereId !== 'delivery',
         mobile: this.mobile,
       });
       this.sceneSculpture.update(dt, this.elapsed, {
         scatter: this.scatterFactor,
         introProgress: this.introProgress,
         countdownVisibility: this.treeParticles.topperVisibility,
-        treeVisible: !(this.photoFireworks.hasPhotos && !this.fireworkCountdown),
+        treeVisible: true,
         camera: this.camera,
         pixelScale,
       });
       this.sparkBurst.update(dt, pixelScale);
-      for (const star of this.shootingStars) {
-        star.update(dt, this.camera, this.introProgress, this.lerpState.ribbonColor);
+      if (this.shootingStarsEnabled) {
+        for (const star of this.shootingStars) {
+          star.update(dt, this.camera, this.introProgress, this.lerpState.ribbonColor);
+        }
       }
-      this.photoWall.update(
-        dt,
-        this.elapsed,
-        this.camera,
-        this.mode,
-        this.focusedPhotoId,
-        this.scatterFactor,
-        this.introProgress,
-        this.hoveredPhotoId
-      );
       this._renderFrame();
       if (!this._firstFrameRendered) {
         this._firstFrameRendered = true;
@@ -1200,7 +1142,7 @@ export class Experience {
       // 每 500ms 刷新一次 FPS
       this.fpsFrames++;
       const fpsElapsed = now - this.fpsWindowStart;
-      if (fpsElapsed >= 500) {
+      if (fpsElapsed >= 1000) {
         this.currentFps = Math.round((this.fpsFrames * 1000) / fpsElapsed);
         this.fpsFrames = 0;
         this.fpsWindowStart = now;
@@ -1235,8 +1177,6 @@ export class Experience {
     this.ribbonMesh.dispose();
     this.sparkBurst.dispose();
     for (const star of this.shootingStars) star.dispose();
-    this.photoWall.dispose();
-    this.photoFireworks.dispose();
     this.renderer.dispose();
   }
 }

@@ -8,45 +8,34 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="description" content="星驰银河：可在极氪、蔚来、小鹏、理想、小米、比亚迪、问界、零跑、深蓝、阿维塔、岚图、吉利、特斯拉 13 款新能源车标间切换（默认无车标）；圣诞、跨年、春节、流星雨、生日、提车、纪念日、求婚表白八种场景各有独立 3D 造型与专属特效，并可自定义主副标题、第二行开关与字号。纯静态，可一键部署到 GitHub Pages。" />
+  <meta name="description" content="星驰银河：19 款新能源车标、圣诞 / 新年 / 春节 / 流星雨 / 生日 / 提车 / 纪念日 / 万圣节 / 求婚九种场景，各有专属 3D 粒子造型、配色、特效与音乐，可自定义主副标题和字号。纯静态，一键部署到 GitHub Pages。" />
   <meta name="author" content="二次开发：抖音 @克比克；原作者：Vvxxx1223" />
   <title>星驰银河</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090810'/%3E%3Cpath d='M32 9l6.7 16.3L55 32l-16.3 6.7L32 55l-6.7-16.3L9 32l16.3-6.7z' fill='%23f6d48a'/%3E%3Ccircle cx='32' cy='32' r='3.4' fill='%23fff'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes/index.css" media="print" onload="this.media='all'" />
-  <noscript>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes/index.css" />
-  </noscript>
 </head>
 <body class="intro-pending" data-atmosphere="christmas">
-  <canvas id="scene" aria-label="3D 星河粒子树交互画布" tabindex="0"></canvas>
+  <canvas id="scene" aria-label="3D 星河粒子场景交互画布" tabindex="0"></canvas>
   <canvas id="fx-layer" aria-hidden="true"></canvas>
   <div class="scene-vignette" aria-hidden="true"></div>
 
   <header class="topbar">
     <div class="topbar-actions">
-      <a id="make-own-tree" class="orb-link hidden">制作我的星河树</a>
       <button id="btn-sound" class="orb-btn sound-toggle pending" type="button" title="音乐已默认开启，点击开始播放 (M)" aria-label="音乐已默认开启，点击开始播放" aria-pressed="true">
         <svg class="sound-icon sound-icon-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 18V5l11-2v13"/>
-          <circle cx="6" cy="18" r="3"/>
-          <circle cx="17" cy="16" r="3"/>
+          <path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>
         </svg>
         <svg class="sound-icon sound-icon-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 18V5l11-2v13"/>
-          <circle cx="6" cy="18" r="3"/>
-          <circle cx="17" cy="16" r="3"/>
-          <path d="M3 3l18 18"/>
+          <path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M3 3l18 18"/>
         </svg>
       </button>
       <button id="btn-toolbar-hide" class="orb-btn" type="button" title="沉浸模式 (H)" aria-label="隐藏界面控件">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 3l18 18"/>
-          <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
-          <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c5.5 0 9 7 9 7a16.6 16.6 0 0 1-2.3 3.1"/>
-          <path d="M6.2 6.7A16.4 16.4 0 0 0 3 12s3.5 7 9 7c1.3 0 2.5-.3 3.6-.8"/>
+          <path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c5.5 0 9 7 9 7a16.6 16.6 0 0 1-2.3 3.1"/><path d="M6.2 6.7A16.4 16.4 0 0 0 3 12s3.5 7 9 7c1.3 0 2.5-.3 3.6-.8"/>
+        </svg>
+      </button>
+      <button id="btn-hide-text" class="orb-btn" type="button" title="隐藏所有文字 (U)" aria-label="隐藏所有文字" aria-pressed="false">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 19 8.7 5h1.6L16 19M5.5 14.2h7.8"/><path d="M16.2 19v-8.2h2.3a2.6 2.6 0 0 1 0 5.2h-2.3"/><path d="M3 3l18 18"/>
         </svg>
       </button>
       <button id="btn-full" class="orb-btn orb-full" type="button" title="进入全屏 (F)" aria-label="进入全屏">
@@ -59,9 +48,7 @@
       </button>
       <button id="btn-settings" class="orb-btn" type="button" title="打开场景控制台" aria-label="打开场景控制台" aria-expanded="false" aria-controls="settings-panel">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h16"/>
-          <circle cx="16" cy="7" r="2"/>
-          <circle cx="8" cy="17" r="2"/>
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h16"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>
         </svg>
       </button>
     </div>
@@ -69,9 +56,7 @@
 
   <button id="btn-toolbar-show" class="chrome-restore hidden" type="button" title="显示界面控件 (H)" aria-label="显示界面控件">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h16"/>
-      <circle cx="16" cy="7" r="2"/>
-      <circle cx="8" cy="17" r="2"/>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h16"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>
     </svg>
   </button>
 
@@ -82,20 +67,7 @@
     <span>退出全屏</span>
   </button>
 
-  <section class="hero-copy" aria-label="当前场景与主文案">
-    <p class="hero-eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span id="atmosphere-eyebrow">01 / CHRISTMAS · 圣诞星河</span></p>
-    <h1
-      id="greeting"
-      class="greeting"
-      title="点击修改主标题（Enter 确认）"
-      aria-label="主标题，点击可修改"
-    >Merry Christmas</h1>
-    <p
-      id="hero-subtitle"
-      class="hero-subtitle"
-      title="点击修改第二行文案（名字、车型、日期等）"
-      aria-label="第二行文案，点击可修改"
-    >To: 亲爱的你 · 冬夜星河许愿季</p>
+  <div class="top-quick">
     <div class="hero-meta-row">
       <p class="hero-meta"><span id="atmosphere-chip">冬夜星河 · 愿你被温柔环绕</span></p>
       <button id="btn-copy-edit" class="hero-edit-btn" type="button" title="自定义主标题、第二行文案与标题字号" aria-label="自定义主标题、第二行文案与字号">
@@ -103,24 +75,23 @@
         <span>Aa 文案</span>
       </button>
     </div>
+  </div>
+
+  <section class="hero-copy" aria-label="当前场景与主文案">
+    <h1 id="greeting" class="greeting" title="点击修改主标题（Enter 确认）" aria-label="主标题，点击可修改">Merry Christmas</h1>
+    <p id="hero-subtitle" class="hero-subtitle" title="点击修改第二行文案（名字、车型、日期等）" aria-label="第二行文案，点击可修改"></p>
   </section>
 
   <div id="hint" class="hint">拖拽旋转 · 滚轮缩放 · 点击撒星光 · 底部切换场景与车标</div>
 
   <section class="control-deck" aria-label="场景与品牌控制坞">
     <div class="deck-block deck-atmosphere">
-      <div class="deck-label" aria-hidden="true">
-        <span class="deck-kicker">SCENES</span>
-        <strong>场景</strong>
-      </div>
+      <div class="deck-label" aria-hidden="true"><span class="deck-kicker">SCENES</span><strong>场景</strong></div>
       <div id="atmosphere-group" class="atmosphere-group" role="tablist" aria-label="场景"></div>
     </div>
     <span class="deck-divider" aria-hidden="true"></span>
     <div class="deck-block deck-brand">
-      <div class="deck-label" aria-hidden="true">
-        <span class="deck-kicker">BRAND EMBLEM</span>
-        <strong>品牌车标</strong>
-      </div>
+      <div class="deck-label" aria-hidden="true"><span class="deck-kicker">BRAND EMBLEM</span><strong>品牌车标</strong></div>
       <div class="brand-strip">
         <button id="brand-prev" class="brand-arrow" type="button" aria-label="向前查看更多车标">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
@@ -136,10 +107,7 @@
   <div id="settings-backdrop" class="settings-backdrop hidden" aria-hidden="true"></div>
   <aside id="settings-panel" class="settings-panel" aria-hidden="true" aria-label="场景控制台">
     <div class="settings-head">
-      <div>
-        <p class="panel-kicker">CONTROL ROOM</p>
-        <h2>场景控制台</h2>
-      </div>
+      <div><p class="panel-kicker">CONTROL ROOM</p><h2>场景控制台</h2></div>
       <button id="btn-settings-close" class="panel-close" type="button" aria-label="关闭场景控制台">×</button>
     </div>
     <div class="settings-body">
@@ -154,10 +122,6 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.4"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/></svg>
             <span id="mode-label">星云散开</span>
           </button>
-          <button id="btn-photo-fireworks" class="setting-btn" type="button" aria-pressed="false">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="2.2"/></svg>
-            <span>烟花秀</span>
-          </button>
           <button id="btn-replay" class="setting-btn" type="button" title="重播开场动画 (I)">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M4 5l1.8 5L11 8.4"/></svg>
             <span>重播开场</span>
@@ -170,6 +134,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>
             <span>切换曲目</span>
           </button>
+          <button id="btn-toolbar-landscape" class="setting-btn" type="button" hidden>横屏模式</button>
         </div>
         <p class="setting-note">正在播放：<span id="track-display">—</span></p>
       </section>
@@ -181,20 +146,6 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M8.5 20h7"/><path d="M4.5 9.5h3M16.5 15.5h3"/></svg>
             <span>编辑主文案 / 字号</span>
           </button>
-          <button id="btn-photos" class="setting-btn" type="button" title="管理交互照片挂件 (G)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.4"/><path d="M4.5 17l5-4.5 3.5 3 2.8-2.3 3.7 3.8"/></svg>
-            <span>照片挂件</span>
-            <span id="photo-badge" class="photo-badge hidden">0</span>
-          </button>
-          <button id="btn-blessing" class="setting-btn" type="button" title="编辑开场结束后的节日祝福">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l4.2-1 9.5-9.5a2 2 0 0 0-2.8-2.8L6.4 15.2 5 19z"/><path d="M13.7 7l3.2 3.2"/></svg>
-            <span>编辑祝福</span>
-          </button>
-          <button id="btn-cam" class="setting-btn cam-btn" type="button" title="开启摄像头手势交互">
-            <span class="cam-dot" aria-hidden="true"></span>
-            <span>手势控制</span>
-          </button>
-          <button id="btn-toolbar-landscape" class="setting-btn" type="button" hidden>横屏模式</button>
         </div>
         <label class="quality-row" for="select-quality">
           <span>渲染画质</span>
@@ -206,6 +157,17 @@
         </label>
       </section>
 
+      <section id="delivery-center-section" class="settings-group hidden">
+        <div class="group-title"><span>DELIVERY</span>提车中心主视觉</div>
+        <div id="delivery-center-options" class="choice-row" role="group" aria-label="提车中心主视觉"></div>
+        <p class="setting-note">选好品牌后展示车标粒子；也可以换成祝福文案粒子。</p>
+      </section>
+
+      <section id="christmas-palette-section" class="settings-group hidden">
+        <div class="group-title"><span>PALETTE</span>圣诞星河配色</div>
+        <div id="christmas-palette-options" class="palette-row" role="group" aria-label="圣诞星河配色"></div>
+      </section>
+
       <section class="settings-group settings-status">
         <div id="status" class="status">正在点亮星河…</div>
       </section>
@@ -215,96 +177,6 @@
   </aside>
 
   <button id="btn-landscape" class="landscape-toggle" type="button" hidden>横屏</button>
-
-  <div id="intro-poetry" class="intro-poetry hidden" aria-hidden="true">
-    <div id="poetry-letter" class="poetry-letter" title="点击编辑祝福文字">
-      <div id="poetry-to" class="poetry-to"></div>
-      <div id="poetry-lines" class="poetry-lines"></div>
-    </div>
-  </div>
-
-  <div id="hand-reticle" class="hand-reticle hidden" aria-hidden="true"></div>
-
-  <aside id="cam-hud" class="cam-hud hidden" aria-live="polite">
-    <div class="cam-hud-header">
-      <span class="cam-hud-title">手势交互</span>
-      <div class="cam-hud-actions">
-        <button id="btn-cam-collapse" class="cam-close cam-collapse-btn" title="收起或展开摄像头画面" aria-label="收起摄像头画面">收起</button>
-        <button id="btn-cam-close" class="cam-close" title="关闭摄像头" aria-label="关闭摄像头">×</button>
-      </div>
-    </div>
-    <div class="cam-preview-wrap">
-      <video id="webcam-video" playsinline muted></video>
-      <canvas id="webcam-canvas" width="208" height="156"></canvas>
-    </div>
-    <div id="gesture-badge" class="gesture-badge">准备中…</div>
-    <div id="cam-progress" class="cam-progress hidden" aria-hidden="true">
-      <div id="cam-progress-bar" class="cam-progress-bar"></div>
-    </div>
-    <div id="cam-error" class="cam-error hidden"></div>
-    <div class="gesture-legend">
-      <span>✊ 聚树</span>
-      <span>🖐 星云</span>
-      <span>🤏 抓照/星光</span>
-      <span>👋 旋转/远近缩放</span>
-      <span class="gesture-fireworks">
-        3 → 2 → 1 · 烟花秀<br>
-        <svg width="90" height="24" viewBox="0 0 90 24" role="img" aria-label="用同一只手伸出食指、中指和无名指，再依次收起无名指、中指">
-          <defs>
-            <g id="fireworks-hand-palm">
-              <path fill="#e8bf70" d="M4 11.5c-1.4.1-2.5 1.2-2.5 2.7 0 .8.3 1.5.8 2.1l3.1 3.6c1.3 1.5 2.6 2.1 4.8 2.1h3.6c3.7 0 6.2-2.7 6.2-6.2V13c0-1.5-1.1-2.6-2.6-2.6H7.6c-1 0-1.8.6-2.2 1.4-.4-.2-.9-.3-1.4-.3Z"/>
-              <path fill="none" stroke="#946529" stroke-linecap="round" d="M5.4 11.8 8 14.4c.6.6 1.6.8 2.4.5l1.8-.7"/>
-            </g>
-            <path id="fireworks-hand-index" d="M7 12 6.4 5.5"/>
-            <path id="fireworks-hand-middle" d="M11 12V3.5"/>
-          </defs>
-          <g fill="none" stroke="#e8bf70" stroke-width="3.2" stroke-linecap="round">
-            <use href="#fireworks-hand-index"/>
-            <use href="#fireworks-hand-middle"/>
-            <path d="M15 12l.6-6.5"/>
-            <use href="#fireworks-hand-index" x="34"/>
-            <use href="#fireworks-hand-middle" x="34"/>
-            <use href="#fireworks-hand-index" x="68"/>
-          </g>
-          <use href="#fireworks-hand-palm"/>
-          <use href="#fireworks-hand-palm" x="34"/>
-          <use href="#fireworks-hand-palm" x="68"/>
-          <path d="M24 12h7m-3-3 3 3-3 3m30-3h7m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </span>
-    </div>
-  </aside>
-
-  <input id="photo-input" type="file" accept="image/*" multiple class="hidden" />
-
-  <div id="photo-modal" class="photo-modal hidden" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
-    <div class="photo-modal-card">
-      <div class="photo-modal-header">
-        <strong id="photo-modal-title">星河照片挂件</strong>
-        <button id="btn-photo-close" class="cam-close" aria-label="关闭照片管理">×</button>
-      </div>
-      <div id="photo-edit-actions" class="photo-modal-actions">
-        <button id="btn-photo-upload" class="tool-btn active">上传照片</button>
-        <button id="btn-photo-clear" class="tool-btn">清空</button>
-        <button id="btn-tree-share" class="tool-btn">分享星河树</button>
-        <button id="btn-tree-share-manage" class="tool-btn">管理分享</button>
-      </div>
-      <p id="photo-modal-status" class="photo-modal-tip hidden" role="status"></p>
-      <div id="photo-grid" class="photo-grid"></div>
-      <p class="photo-modal-tip">张掌或切换「星云散开」查看照片。捏住可放大，松手放回。也可以点击照片打开，再点击画布返回。</p>
-    </div>
-  </div>
-
-  <dialog id="tree-share-dialog" class="tree-share-dialog" aria-labelledby="tree-share-title">
-    <div class="photo-modal-header">
-      <strong id="tree-share-title">分享星河树</strong>
-      <form method="dialog">
-        <button id="tree-share-close" class="cam-close" aria-label="关闭分享窗口">×</button>
-      </form>
-    </div>
-    <div id="tree-share-content"></div>
-    <p id="tree-share-status" class="photo-modal-tip" role="status"></p>
-  </dialog>
 
   <div id="copy-modal" class="photo-modal hidden" role="dialog" aria-modal="true" aria-labelledby="copy-modal-title">
     <div class="photo-modal-card copy-modal-card">
@@ -339,44 +211,9 @@
     </div>
   </div>
 
-  <div id="blessing-modal" class="photo-modal hidden" role="dialog" aria-modal="true" aria-labelledby="blessing-modal-title">
-    <div class="photo-modal-card">
-      <div class="photo-modal-header">
-        <strong id="blessing-modal-title">编辑节日祝福</strong>
-        <button id="btn-blessing-close" class="cam-close" aria-label="关闭祝福编辑">×</button>
-      </div>
-      <label class="blessing-field">
-        <span>称呼 / 抬头</span>
-        <input id="input-blessing-to" class="blessing-input" type="text" maxlength="40" placeholder="例如：TO: 亲爱的你" />
-      </label>
-      <label class="blessing-field">
-        <span>祝福正文（每行一句）</span>
-        <textarea id="input-blessing-body" class="blessing-textarea" rows="6" placeholder="每行输入一句祝福语…"></textarea>
-      </label>
-      <div class="blessing-firework-fields">
-        <label class="blessing-field">
-          <span>祝福者名字（选填）</span>
-          <input id="input-blessing-sender" class="blessing-input" type="text" maxlength="16" placeholder="例如：小雪" />
-        </label>
-        <label class="blessing-field">
-          <span>烟花文字</span>
-          <input id="input-blessing-firework" class="blessing-input" type="text" maxlength="24" placeholder="新年快乐" />
-        </label>
-      </div>
-      <div class="photo-modal-actions">
-        <button id="btn-blessing-save" class="tool-btn active">保存并预览</button>
-        <button id="btn-blessing-reset" class="tool-btn">恢复默认</button>
-        <button id="btn-blessing-cancel" class="tool-btn">取消</button>
-      </div>
-    </div>
-  </div>
-
-  <canvas id="blessing-finale" class="blessing-finale" role="img" hidden></canvas>
-
   <div id="webgl-error" class="error-overlay hidden">
     <strong id="webgl-error-title">无法启动 3D 星河场景</strong>
     <p id="webgl-error-text">请使用支持 WebGL2 的最新版 Chrome、Edge、Safari 或 Firefox，并开启硬件加速。</p>
-    <div id="share-fallback" class="hidden"></div>
   </div>
 
   <script type="module" src="/src/main.js"></script>

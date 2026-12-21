@@ -265,9 +265,9 @@ export const THEMES = {
     ],
     starBody: [2.85, 3.02, 3.45],
     starCore: [9.3, 9.6, 10.1],
-    skyBase: [0.002, 0.004, 0.009],
-    skyGlow: [0.006, 0.012, 0.025],
-    floorHaze: [0.018, 0.020, 0.032],
+    skyBase: [0.045, 0.014, 0.062],
+    skyGlow: [0.20, 0.035, 0.085],
+    floorHaze: [0.16, 0.036, 0.085],
     ribbonColor: [1.20, 2.55, 3.50],
     textColor: '#f4f7ff',
     textShadow: '0 1px 2px #000, 0 0 7px #8fe8ff, 0 0 22px #ffbd6b',
@@ -306,10 +306,10 @@ export const THEMES = {
   },
   proposalVelvet: {
     id: 'proposalVelvet',
-    name: '丝绒誓言',
-    swatch: 'linear-gradient(135deg, #fff1dc 0%, #ff9dc0 45%, #2a0a2e 100%)',
-    accent: '#ffd7b0',
-    accentSoft: 'rgba(255, 215, 176, 0.24)',
+    name: '花园誓言',
+    swatch: 'linear-gradient(135deg, #fff1dc 0%, #ff9dc0 45%, #7a2345 100%)',
+    accent: '#ffe0c2',
+    accentSoft: 'rgba(255, 224, 194, 0.28)',
     palette: [
       [3.60, 2.72, 1.50], // 0: 香槟钻光
       [3.10, 0.62, 1.18], // 1: 丝绒玫红
@@ -319,9 +319,9 @@ export const THEMES = {
     ],
     starBody: [3.48, 2.78, 2.72],
     starCore: [9.8, 9.3, 9.5],
-    skyBase: [0.008, 0.002, 0.007],
-    skyGlow: [0.025, 0.006, 0.018],
-    floorHaze: [0.038, 0.010, 0.026],
+    skyBase: [0.075, 0.011, 0.042],
+    skyGlow: [0.32, 0.065, 0.105],
+    floorHaze: [0.24, 0.055, 0.09],
     ribbonColor: [3.20, 1.70, 2.50],
     textColor: '#fff1ed',
     textShadow: '0 1px 2px #000, 0 0 7px #ffd7b0, 0 0 24px #ff6fa7',
@@ -331,9 +331,37 @@ export const THEMES = {
       [4.2, 4.3, 4.6],
     ],
   },
+  halloweenEmber: {
+    id: 'halloweenEmber',
+    name: '南瓜奇遇',
+    swatch: 'linear-gradient(135deg, #ffb347 0%, #b465ff 55%, #1c0b2e 100%)',
+    accent: '#ffad4d',
+    accentSoft: 'rgba(255, 173, 77, 0.24)',
+    palette: [
+      [3.55, 1.72, 0.42], // 南瓜橙
+      [2.20, 1.15, 3.72], // 女巫紫
+      [3.60, 3.25, 2.55], // 烛火金
+      [0.85, 1.48, 0.72], // 魔药绿
+      [3.88, 2.45, 3.30], // 糖果粉紫
+    ],
+    starBody: [3.80, 2.05, 0.55],
+    starCore: [9.9, 8.7, 6.0],
+    skyBase: [0.009, 0.003, 0.014],
+    skyGlow: [0.024, 0.006, 0.034],
+    floorHaze: [0.034, 0.012, 0.044],
+    ribbonColor: [3.10, 1.90, 2.55],
+    textColor: '#fff1dc',
+    textShadow: '0 1px 2px #000, 0 0 8px #ffad4d, 0 0 24px #9256ff',
+    sparkColors: [
+      [4.1, 2.8, 1.2],
+      [3.1, 1.7, 4.2],
+      [4.2, 3.9, 3.2],
+    ],
+  },
 };
 
 export const THEME_ORDER = ['classicEmerald', 'pinkGold', 'auroraIce', 'violetNebula'];
+export const CHRISTMAS_THEME_ORDER = ['pineAurora', 'classicEmerald', 'pinkGold', 'auroraIce', 'violetNebula'];
 
 export const ATMOSPHERE_THEME_ORDER = [
   'pineAurora',
@@ -343,6 +371,7 @@ export const ATMOSPHERE_THEME_ORDER = [
   'birthdayBloom',
   'deliveryDawn',
   'anniversaryRose',
+  'halloweenEmber',
   'proposalVelvet',
 ];
 

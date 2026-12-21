@@ -308,8 +308,9 @@ body.is-fullscreen .orb-full .full-icon-exit {
   display: none;
   position: fixed;
   z-index: 30;
-  top: var(--topbar-y);
-  right: var(--edge-x);
+  left: 50%;
+  bottom: max(24px, calc(var(--view-safe-bottom) + 18px));
+  transform: translateX(-50%);
   align-items: center;
   gap: 8px;
   height: 40px;
@@ -337,7 +338,7 @@ body.is-fullscreen .orb-full .full-icon-exit {
   transform: scale(0.95);
 }
 
-body.is-fullscreen .fullscreen-exit {
+body.is-fullscreen.fullscreen-controls-visible .fullscreen-exit {
   display: inline-flex;
 }
 
@@ -346,6 +347,7 @@ body.is-fullscreen .hero-edit-btn {
 }
 
 body.is-fullscreen .topbar,
+body.is-fullscreen .top-quick,
 body.is-fullscreen .control-deck,
 body.is-fullscreen #hint,
 body.is-fullscreen .chrome-restore,
@@ -358,11 +360,13 @@ body.is-fullscreen .settings-backdrop {
 }
 
 body.is-fullscreen .topbar-actions,
+body.is-fullscreen .top-quick *,
 body.is-fullscreen .control-deck * {
   pointer-events: none !important;
 }
 
 body.toolbar-hidden .topbar,
+body.toolbar-hidden .top-quick,
 body.toolbar-hidden .control-deck,
 body.toolbar-hidden #hint,
 body.toolbar-hidden .cam-hud {
@@ -385,6 +389,7 @@ body.toolbar-hidden .chrome-restore {
 }
 
 body.toolbar-hidden .topbar-actions,
+body.toolbar-hidden .top-quick *,
 body.toolbar-hidden .topbar .identity,
 body.toolbar-hidden .control-deck * {
   pointer-events: none;
@@ -392,6 +397,7 @@ body.toolbar-hidden .control-deck * {
 
 /* 手机端开场、祝福烟花、照片烟花播放期间自动收起界面；点击画布可临时展开 */
 body.playback-controls-hidden .topbar,
+body.playback-controls-hidden .top-quick,
 body.playback-controls-hidden .control-deck,
 body.playback-controls-hidden #hint,
 body.playback-controls-hidden .chrome-restore,
@@ -402,6 +408,7 @@ body.playback-controls-hidden .cam-hud {
 }
 
 body.playback-controls-hidden .topbar-actions,
+body.playback-controls-hidden .top-quick *,
 body.playback-controls-hidden .topbar .identity,
 body.playback-controls-hidden .control-deck * {
   pointer-events: none;
@@ -555,8 +562,47 @@ body[data-atmosphere="delivery"] .greeting {
 .hero-meta-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+}
+
+/* 场景提示 + Aa 文案移到右上角，主视觉区只保留标题/副标题。 */
+.top-quick {
+  position: fixed;
+  z-index: 9;
+  top: calc(var(--topbar-y) + 49px);
+  right: var(--edge-x);
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.4s;
+}
+
+.top-quick .hero-meta-row {
+  justify-content: flex-end;
+  pointer-events: auto;
+}
+
+.top-quick .hero-meta {
+  max-width: min(46vw, 330px);
+  padding: 7px 12px;
+  font-size: 11px;
+}
+
+.top-quick.copy-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.top-quick.copy-hidden * {
+  pointer-events: none !important;
+}
+
+body.toolbar-hidden .top-quick {
+  transform: translateY(-10px);
+}
+
+body.toolbar-hidden .top-quick * {
+  pointer-events: none;
 }
 
 .hero-edit-btn {
@@ -746,7 +792,7 @@ body.car-display .hint {
 
 .atmosphere-group {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
   gap: 5px;
   padding: 4px;
@@ -2140,6 +2186,7 @@ a.tool-btn {
 /* ───────────────────────── 开场等待 ───────────────────────── */
 
 body.intro-pending .topbar,
+body.intro-pending .top-quick,
 body.intro-pending .hero-copy,
 body.intro-pending .control-deck,
 body.intro-pending #hint,
@@ -2275,6 +2322,29 @@ body.intro-pending .hint.is-toast {
     gap: 6px;
   }
 
+  .top-quick {
+    top: calc(var(--topbar-y) + 43px);
+    right: 14px;
+    max-width: calc(100vw - 28px);
+  }
+
+  .top-quick .hero-meta-row {
+    gap: 6px;
+  }
+
+  .top-quick .hero-meta {
+    max-width: min(60vw, 260px);
+    padding: 6px 10px;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+
+  .top-quick .hero-edit-btn {
+    height: 29px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+
   .orb-btn {
     width: 38px;
     height: 38px;
@@ -2287,8 +2357,7 @@ body.intro-pending .hint.is-toast {
   }
 
   .fullscreen-exit {
-    top: max(10px, calc(var(--view-safe-top) + 8px));
-    right: 12px;
+    bottom: max(20px, calc(var(--view-safe-bottom) + 14px));
     height: 36px;
     padding: 0 12px 0 10px;
     font-size: 11px;
@@ -2302,7 +2371,7 @@ body.intro-pending .hint.is-toast {
   }
 
   .hero-copy {
-    top: calc(var(--view-safe-top) + 60px);
+    top: calc(var(--view-safe-top) + 94px);
     left: 0;
     right: 0;
     width: auto;
@@ -2393,7 +2462,7 @@ body.intro-pending .hint.is-toast {
   .atmosphere-group {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
     padding: 3px;
     border-radius: 16px;
@@ -2554,15 +2623,15 @@ body.intro-pending .hint.is-toast {
 /* 较矮的直屏手机：进一步压缩顶部文案，避免文字与树顶车标相撞 */
 @media (max-width: 860px) and (max-height: 720px) {
   .hero-copy {
-    top: calc(var(--view-safe-top) + 54px);
+    top: calc(var(--view-safe-top) + 90px);
   }
 
   .hero-eyebrow {
     display: none;
   }
 
-  .hero-meta-row {
-    display: none;
+  .top-quick .hero-meta-row {
+    display: flex;
   }
 
   .greeting {
@@ -2613,7 +2682,6 @@ body.intro-pending .hint.is-toast {
   }
 
   .fullscreen-exit {
-    top: max(8px, calc(var(--view-safe-top) + 6px));
     height: 34px;
   }
 
@@ -2653,8 +2721,8 @@ body.intro-pending .hint.is-toast {
     text-align: left;
   }
 
-  .hero-meta-row {
-    display: none;
+  .top-quick .hero-meta-row {
+    display: flex;
   }
 
   .control-deck {
@@ -3087,4 +3155,124 @@ body.gesture-active .settings-panel {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   background: rgba(10, 9, 18, 0.9);
+}
+
+/* ───────────────────────── 新增：提车/圣诞选项与隐藏文字 ───────────────────────── */
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice-chip {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 247, 237, 0.75);
+  font: 500 11.5px/1 var(--font-ui);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+
+.choice-chip:hover {
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+.choice-chip:active {
+  transform: scale(0.96);
+}
+
+.choice-chip.active {
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.68);
+  background: rgba(var(--accent-rgb), 0.18);
+  box-shadow: 0 5px 16px rgba(var(--accent-rgb), 0.11);
+}
+
+.palette-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.palette-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 247, 237, 0.78);
+  font: 500 11px/1 var(--font-ui);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.palette-option:hover {
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.45);
+}
+
+.palette-option.active {
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.72);
+  background: rgba(var(--accent-rgb), 0.14);
+}
+
+.palette-swatch {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+.palette-name {
+  white-space: nowrap;
+}
+
+/* 无字模式：场景只用画面表达，按钮仍保留图标可操作。 */
+body.text-hidden .hero-copy,
+body.text-hidden .top-quick,
+body.text-hidden #hint,
+body.text-hidden .deck-label,
+body.text-hidden .atmo-text,
+body.text-hidden .brand-name {
+  display: none !important;
+}
+
+body.text-hidden .atmo-btn {
+  justify-content: center;
+  padding: 0;
+}
+
+body.text-hidden .brand-tile {
+  gap: 0;
+}
+
+body.text-hidden .brand-tile::after {
+  bottom: 4px;
+}
+
+body.is-fullscreen.fullscreen-controls-visible .fullscreen-exit {
+  display: inline-flex;
+  animation: fullscreen-exit-in 0.24s ease both;
+}
+
+body.is-fullscreen .fullscreen-exit:active,
+.fullscreen-exit:active {
+  transform: translateX(-50%) scale(0.95);
+}
+
+@keyframes fullscreen-exit-in {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }

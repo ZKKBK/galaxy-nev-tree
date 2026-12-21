@@ -1,53 +1,21 @@
+import '@fontsource/long-cang/index.css';
+import '@fontsource/great-vibes/latin-400.css';
 import './style.css';
 import { Experience } from './scene/Experience.js';
 import { FestivalFX } from './scene/FestivalFX.js';
-import { HandController } from './interaction/HandController.js';
 import { Controls } from './ui/Controls.js';
 import { setupMobileLandscape } from './ui/MobileLandscape.js';
 import { SoundEngine } from './audio/SoundEngine.js';
-import { PhotoStore } from './storage/PhotoStore.js';
-import { readTreeShare, treeShareUrl } from './storage/TreeShare.js';
-import { CLOUD_SHARE_ENABLED } from './config/supabase.js';
 
 const canvas = document.getElementById('scene');
 const errorOverlay = document.getElementById('webgl-error');
 const errorTitle = document.getElementById('webgl-error-title');
 const errorText = document.getElementById('webgl-error-text');
-const sharedId = new URL(location.href).searchParams.get('s');
-let sharedTree;
 
 function showFatalError(msg) {
+  errorTitle.textContent = '无法启动 3D 星河场景';
   errorText.textContent = msg;
   errorOverlay.classList.remove('hidden');
-  if (sharedId === null) return;
-
-  const fallback = document.getElementById('share-fallback');
-  fallback.classList.remove('hidden');
-  const makeTree = document.createElement('a');
-  makeTree.href = treeShareUrl();
-  makeTree.className = 'tool-btn';
-  makeTree.textContent = '制作我的星河树';
-  errorTitle.textContent = sharedTree?.greeting || '无法打开星河分享';
-  fallback.replaceChildren();
-  if (sharedTree) {
-    const blessing = document.createElement('p');
-    blessing.textContent = [sharedTree.blessing?.to, ...(sharedTree.blessing?.lines || [])].filter(Boolean).join('\n');
-    const grid = document.createElement('div');
-    grid.className = 'photo-grid';
-    for (const photo of sharedTree.photos) {
-      const original = document.createElement('a');
-      original.className = 'photo-thumb-card';
-      original.href = photo.url;
-      const img = document.createElement('img');
-      img.src = photo.url;
-      img.alt = '查看分享照片';
-      img.loading = 'lazy';
-      original.append(img);
-      grid.append(original);
-    }
-    fallback.append(blessing, grid);
-  }
-  fallback.append(makeTree);
 }
 
 async function start() {
@@ -70,26 +38,9 @@ async function start() {
   const fx = new FestivalFX(document.getElementById('fx-layer'));
   fx.start();
 
-  if (sharedId !== null) {
-    if (!CLOUD_SHARE_ENABLED) {
-      errorTitle.textContent = '云端分享尚未启用';
-      errorText.textContent = '这个站点是纯静态部署，未配置云端分享后端。你可以直接打开首页体验八种场景、13 款品牌车标与自定义文案。';
-      errorOverlay.classList.remove('hidden');
-      return;
-    }
-    errorTitle.textContent = '正在打开星河分享';
-    errorText.textContent = '正在读取照片和祝福…';
-    errorOverlay.classList.remove('hidden');
-    sharedTree = await readTreeShare(sharedId);
-    errorOverlay.classList.add('hidden');
-  }
   let controls = null;
   let landscape;
-  const syncPlayback = () => landscape?.setPlaying(
-    !experience.introCompleted || Boolean(controls?.openingPlaying) || experience.photoFireworks.playing
-  );
-
-  const photoStore = sharedTree ? null : new PhotoStore();
+  const syncPlayback = () => landscape?.setPlaying(!experience.introCompleted);
 
   const experience = new Experience(canvas, {
     onStatus: (info) => controls?.updateStatus(info),
@@ -104,69 +55,24 @@ async function start() {
     },
     onIntroStart: () => {
       document.body.classList.add('intro-pending');
-      controls?.cancelIntroPoetry();
       syncPlayback();
     },
     onIntroReveal: () => document.body.classList.remove('intro-pending'),
     onIntroComplete: () => {
-      controls?.playIntroPoetry();
-      syncPlayback();
-      handController.schedulePreload();
-    },
-    onFocusChange: (photoId) => {
-      controls?.syncModeUI();
-      if (photoId) sound.playSfx('flip');
-    },
-    onReticleUpdate: (st) => controls?.updateReticle(st),
-    onCanvasTap: () => landscape?.toggleControls(),
-    onPhotoFireworksChange: (playing, failed) => {
-      controls?.syncPhotoFireworksUI(playing, failed);
       syncPlayback();
     },
-    playFireworksWithoutPhotos: (complete) => controls.playFireworksWithoutPhotos(complete),
-  });
-
-  const handController = new HandController({
-    video: document.getElementById('webcam-video'),
-    previewCanvas: document.getElementById('webcam-canvas'),
-    onStateChange: (st) => controls?.handleCamState(st),
-    onGestureLabel: (text, active) => controls?.handleGestureLabel(text, active),
-    onFireworksGesture: () => controls?.startFireworks(),
-    onModeCommand: (mode) => {
-      if (experience.photoFireworks.playing) return;
-      if (mode === 'SCATTER' && experience.mode === 'FOCUS') return;
-      if (experience.mode !== mode) {
-        experience.setMode(mode);
-        controls?.syncModeUI();
-        sound.playSfx(mode === 'SCATTER' ? 'explode' : 'gather');
-      }
-    },
-    hasPhotos: () =>
-      experience.photoWall.hasVisiblePhotos() &&
-      (experience.mode === 'SCATTER' || experience.mode === 'FOCUS'),
-    onPinchGrab: (ndcX, ndcY) => {
-      experience.grabNearestPhoto(ndcX, ndcY, true);
-    },
-    onPinchRelease: () => experience.releasePinchedPhoto(),
-    onPinchSpark: (ndcX, ndcY) => {
-      experience.triggerSparkAtNDC(ndcX, ndcY);
-    },
-    onFrame: (handState, dt) => {
-      experience.applyHandInput(handState, dt);
+    onCanvasTap: () => {
+      landscape?.toggleControls();
+      controls?.flashFullscreenExit();
     },
   });
 
-  controls = new Controls({
-    experience,
-    handController,
-    photoStore,
-    sharedTree,
-    sound,
-    fx,
-    onOpeningPlaybackChange: syncPlayback,
-  });
+  controls = new Controls({ experience, sound, fx });
+  if (new URLSearchParams(location.search).has('debug')) {
+    window.__galaxyDebug = { experience, controls, fx, sound };
+  }
 
-  // 手机端播放态由 playback-controls-hidden 类统一隐藏界面控件；这里不再把工具栏永久锁定为隐藏。
+  // 开场播放时手机端自动收起界面；取消照片/手势后不再有大号横屏提示。
   landscape = setupMobileLandscape(
     document.getElementById('btn-landscape'),
     document.getElementById('btn-toolbar-landscape'),

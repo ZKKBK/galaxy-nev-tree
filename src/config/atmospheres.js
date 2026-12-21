@@ -1,5 +1,5 @@
 /**
- * 八种场景配置：四种节日氛围 + 生日 / 提车 / 纪念日 / 求婚表白
+ * 九种场景配置：五种节日氛围 + 生日 / 提车 / 纪念日 / 求婚表白
  * 每种场景拥有独立的配色主题、3D 主造型、主副标题、默认祝福、音乐歌单、粒子天气与背景特效。
  */
 
@@ -11,6 +11,7 @@ export const ATMOSPHERE_ORDER = [
   'birthday',
   'delivery',
   'anniversary',
+  'halloween',
   'proposal',
 ];
 
@@ -79,7 +80,7 @@ function countdownText(ms) {
     : `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
 }
 
-/** 主视觉下方的动态氛围提示（跨年倒计时、春节年俗、流星雨名称等）。 */
+/** 主视觉下方的动态氛围提示（新年倒计时、春节年俗、流星雨名称等）。 */
 export function formatAtmosphereChip(atmosphereId, now = new Date()) {
   if (atmosphereId === 'newyear') {
     const info = getNewYearTarget(now);
@@ -149,8 +150,8 @@ export const ATMOSPHERES = {
   newyear: {
     id: 'newyear',
     index: '02',
-    name: '跨年',
-    fullName: '跨年烟花',
+    name: '新年',
+    fullName: '新年烟花',
     en: 'NEW YEAR',
     themeId: 'newYearNocturne',
     fx: 'fireworks',
@@ -159,9 +160,9 @@ export const ATMOSPHERES = {
     subtitle: 'To: 新的一年 · 万象更新',
     showSubtitle: true,
     centerpiece: 'year',
-    eyebrow: '02 / NEW YEAR · 跨年烟花',
+    eyebrow: '02 / NEW YEAR · 新年烟花',
     fireworkText: '新年快乐',
-    shareName: '跨年',
+    shareName: '新年',
     tabHint: '烟花 · 倒计时',
     blessing: {
       to: 'TO: 新的一年',
@@ -184,10 +185,11 @@ export const ATMOSPHERES = {
     themeId: 'crimsonSpring',
     fx: 'lanterns',
     snow: 0,
+    shootingStars: false,
     greeting: '新春快乐',
     subtitle: 'To: 亲爱的你 · 新春大吉',
     showSubtitle: true,
-    centerpiece: 'fireworks',
+    centerpiece: 'fu',
     eyebrow: '03 / SPRING FESTIVAL · 新春纳福',
     greetingFont: 'cn',
     fireworkText: '新春大吉',
@@ -216,7 +218,7 @@ export const ATMOSPHERES = {
     snow: 0,
     greeting: 'Wish Upon a Star',
     subtitle: 'To: 仰望星空的你 · 心愿成真',
-    showSubtitle: true,
+    showSubtitle: false,
     centerpiece: 'moon',
     eyebrow: '04 / METEOR SHOWER · 流星许愿夜',
     fireworkText: '心愿成真',
@@ -243,6 +245,7 @@ export const ATMOSPHERES = {
     themeId: 'birthdayBloom',
     fx: 'confetti',
     snow: 0,
+    shootingStars: false,
     greeting: 'Happy Birthday',
     subtitle: 'To: 亲爱的你 · 新的一岁，闪闪发光',
     showSubtitle: true,
@@ -273,10 +276,12 @@ export const ATMOSPHERES = {
     themeId: 'deliveryDawn',
     fx: 'partyRibbons',
     snow: 0,
+    hideGalaxy: true,
+    shootingStars: false,
     greeting: 'New Car Day',
     subtitle: '我的第一台爱车 · 提车大吉',
     showSubtitle: true,
-    centerpiece: 'car',
+    centerpiece: 'delivery',
     eyebrow: '06 / NEW CAR DAY · 提车大吉',
     fireworkText: '提车大吉',
     shareName: '提车',
@@ -325,6 +330,32 @@ export const ATMOSPHERES = {
     fxColors: ['#ffc6b0', '#ff8fa3', '#ffe0c2', '#ffd6e8', '#fff1e6'],
     logoAccent: '#ffc6b0',
   },
+  halloween: {
+    id: 'halloween',
+    index: '08',
+    name: '万圣',
+    fullName: '万圣奇遇',
+    en: 'HALLOWEEN',
+    themeId: 'halloweenEmber',
+    fx: 'halloween',
+    snow: 0,
+    shootingStars: false,
+    greeting: 'Happy Halloween',
+    subtitle: '',
+    showSubtitle: false,
+    centerpiece: 'pumpkin',
+    eyebrow: '08 / HALLOWEEN · 万圣奇遇',
+    fireworkText: '万圣快乐',
+    shareName: '万圣',
+    tabHint: '南瓜 · 蝙蝠 · 奇遇',
+    titleFactor: 0.92,
+    blessing: {
+      to: '',
+      lines: ['不给糖，就捣蛋！', '今夜做最快乐的小鬼。'],
+    },
+    fxColors: ['#ff9b42', '#b681ff', '#ffd36a', '#7dffb2', '#ff5f8f'],
+    logoAccent: '#ff9b42',
+  },
   proposal: {
     id: 'proposal',
     index: '08',
@@ -332,12 +363,14 @@ export const ATMOSPHERES = {
     fullName: '求婚 / 表白',
     en: 'PROPOSAL',
     themeId: 'proposalVelvet',
-    fx: 'petals',
+    fx: 'romantic',
     snow: 0,
+    hideGalaxy: true,
+    shootingStars: false,
     greeting: 'Marry Me',
     subtitle: 'To: 亲爱的你 · 往后余生，请多指教',
     showSubtitle: true,
-    centerpiece: 'infinity',
+    centerpiece: 'none',
     eyebrow: '08 / PROPOSAL · 求婚表白',
     fireworkText: '我愿意',
     shareName: '求婚',
@@ -369,6 +402,7 @@ const THEME_TO_ATMOSPHERE = {
   birthdayBloom: 'birthday',
   deliveryDawn: 'delivery',
   anniversaryRose: 'anniversary',
+  halloweenEmber: 'halloween',
   proposalVelvet: 'proposal',
 };
 

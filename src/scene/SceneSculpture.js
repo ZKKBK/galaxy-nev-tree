@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getNewYearTarget } from '../config/atmospheres.js';
+import { getBrand } from '../config/brands.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
@@ -352,6 +353,142 @@ function drawInfinityCanvas() {
   return { canvas, worldW: 7.6, worldH: 4.4, centerY: 5.92, thickness: 0.72, sizeBase: 0.062, sparkChance: 0.13 };
 }
 
+function drawFuCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 760;
+  canvas.height = 760;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 530px "STKaiti", "KaiTi", "Kaiti SC", "STSong", "Noto Serif CJK SC", "Microsoft YaHei", serif';
+  ctx.lineWidth = 14;
+  ctx.lineJoin = 'round';
+  ctx.fillText('福', 380, 405);
+  ctx.strokeText('福', 380, 405);
+  // 四角小祥云点，让粒子轮廓更丰富。
+  for (const [x, y, r] of [[120, 150, 22], [642, 146, 18], [658, 620, 22], [106, 616, 16]]) {
+    starPath(ctx, x, y, r, r * 0.28);
+    ctx.fill();
+  }
+  return { canvas, worldW: 6.5, worldH: 6.5, centerY: 5.82, thickness: 0.66, sizeBase: 0.065, sparkChance: 0.12 };
+}
+
+function drawPumpkinCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 760;
+  canvas.height = 760;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+
+  // 蒂
+  ctx.beginPath();
+  ctx.moveTo(352, 190);
+  ctx.quadraticCurveTo(330, 112, 392, 78);
+  ctx.lineTo(430, 98);
+  ctx.quadraticCurveTo(394, 136, 410, 198);
+  ctx.closePath();
+  ctx.fill();
+
+  // 南瓜的多瓣轮廓
+  for (const [cx, cy, rx, ry] of [[250, 404, 132, 184], [326, 392, 150, 206], [404, 400, 150, 206], [482, 406, 130, 178]]) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(370, 418, 286, 174, 0, 0, TAU);
+  ctx.fill();
+
+  // 镂空的笑脸
+  ctx.globalCompositeOperation = 'destination-out';
+  for (const mirror of [1, -1]) {
+    ctx.save();
+    ctx.translate(372, 0);
+    ctx.scale(mirror, 1);
+    ctx.beginPath();
+    ctx.moveTo(58, 322);
+    ctx.lineTo(158, 370);
+    ctx.lineTo(66, 402);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.moveTo(350, 410);
+  ctx.lineTo(392, 410);
+  ctx.lineTo(374, 452);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(192, 486);
+  ctx.quadraticCurveTo(236, 522, 284, 502);
+  ctx.lineTo(318, 536);
+  ctx.lineTo(352, 508);
+  ctx.lineTo(386, 542);
+  ctx.lineTo(424, 508);
+  ctx.lineTo(462, 534);
+  ctx.lineTo(494, 500);
+  ctx.quadraticCurveTo(524, 512, 556, 478);
+  ctx.quadraticCurveTo(500, 582, 372, 586);
+  ctx.quadraticCurveTo(246, 584, 192, 486);
+  ctx.closePath();
+  ctx.fill();
+
+  // 小蝙蝠与星屑
+  ctx.fillStyle = '#ffffff';
+  ctx.globalCompositeOperation = 'source-over';
+  for (const [x, y, s] of [[120, 170, 28], [636, 214, 22], [646, 122, 12]]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x - s * 0.6, y - s * 0.9, x - s, y - s * 0.12);
+    ctx.quadraticCurveTo(x - s * 0.55, y - s * 0.22, x, y + s * 0.36);
+    ctx.quadraticCurveTo(x + s * 0.55, y - s * 0.22, x + s, y - s * 0.12);
+    ctx.quadraticCurveTo(x + s * 0.6, y - s * 0.9, x, y);
+    ctx.fill();
+  }
+
+  return { canvas, worldW: 6.8, worldH: 6.8, centerY: 5.82, thickness: 0.68, sizeBase: 0.066, sparkChance: 0.11 };
+}
+
+function drawDeliveryTextCanvas(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 560;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  fittedText(ctx, text, canvas.width, canvas.height, 900, '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Bahnschrift", sans-serif');
+  return { canvas, worldW: 7.5, worldH: 3.5, centerY: 5.84, thickness: 0.7, sizeBase: 0.065, sparkChance: 0.105 };
+}
+
+function drawBrandMarkCanvas(brand) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1000;
+  canvas.height = 580;
+  const ctx = canvas.getContext('2d');
+  const [vx, vy, vw, vh] = brand.mark.viewBox;
+  // 与树顶品牌徽标同一规则：最大边统一，宽字标不会比圆形徽标显得更大。
+  const scale = 380 / Math.max(vw, vh);
+  const drawW = vw * scale;
+  const drawH = vh * scale;
+  ctx.save();
+  ctx.translate((canvas.width - drawW) / 2 - vx * scale, (canvas.height - drawH) / 2 - vy * scale);
+  ctx.scale(scale, scale);
+  // 有些官方横版文件把文字和图形放在同一条 path 中，按 viewBox 裁切只保留车标图形。
+  ctx.beginPath();
+  ctx.rect(vx, vy, vw, vh);
+  ctx.clip();
+  ctx.fillStyle = '#ffffff';
+  for (const item of brand.mark.paths) {
+    const path = new Path2D(item.d);
+    if (item.evenOdd) ctx.fill(path, 'evenodd');
+    else ctx.fill(path);
+  }
+  ctx.restore();
+  return { canvas, worldW: 7.2, worldH: 4.6, centerY: 5.84, thickness: 0.72, sizeBase: 0.066, sparkChance: 0.11 };
+}
+
 export class SceneSculpture {
   constructor() {
     this.group = new THREE.Group();
@@ -386,14 +523,42 @@ export class SceneSculpture {
     this._capture = false;
     this._palette = null;
     this._color = new THREE.Vector3(0, 0, 0);
+    this.brandId = 'none';
+    this.deliveryMode = 'logo';
+    this._atmosphere = null;
+    this._theme = null;
+    this._mobile = false;
   }
 
   setCapture(active) {
     this._capture = Boolean(active);
   }
 
-  setScene(atmosphere, theme, { mobile = false } = {}) {
+  setPalette(palette) {
+    this._palette = palette || this._palette;
+  }
+
+  setBrand(brandId) {
+    const next = brandId && brandId !== 'none' ? brandId : 'none';
+    if (next === this.brandId) return;
+    this.brandId = next;
+    if (this.active && this._atmosphere?.centerpiece === 'delivery') this._buildDelivery();
+  }
+
+  setDeliveryMode(mode) {
+    const next = mode || 'logo';
+    if (next === this.deliveryMode) return;
+    this.deliveryMode = next;
+    if (this.active && this._atmosphere?.centerpiece === 'delivery') this._buildDelivery();
+  }
+
+  setScene(atmosphere, theme, { mobile = false, brandId = this.brandId, deliveryMode = this.deliveryMode } = {}) {
     const centerpiece = atmosphere?.centerpiece || 'tree';
+    this._atmosphere = atmosphere || null;
+    this._theme = theme || null;
+    this._mobile = Boolean(mobile);
+    this.brandId = brandId && brandId !== 'none' ? brandId : 'none';
+    this.deliveryMode = deliveryMode || 'logo';
     if (!atmosphere || centerpiece === 'tree') {
       this.active = false;
       this.sceneId = 'tree';
@@ -410,14 +575,36 @@ export class SceneSculpture {
     if (centerpiece === 'year') this._buildCanvasShape(drawYearCanvas(), count, (nx) => this._yearRole(nx));
     else if (centerpiece === 'moon') this._buildCanvasShape(drawMoonCanvas(), count, (nx, ny) => this._moonRole(nx, ny));
     else if (centerpiece === 'cake') this._buildCanvasShape(drawCakeCanvas(), count, (nx, ny) => this._cakeRole(nx, ny));
-    else if (centerpiece === 'car') this._buildCanvasShape(drawCarCanvas(), count, (nx, ny) => this._carRole(nx, ny));
     else if (centerpiece === 'heart') this._buildCanvasShape(drawHeartCanvas(), count, (nx, ny) => this._heartRole(nx, ny));
-    else if (centerpiece === 'infinity') this._buildCanvasShape(drawInfinityCanvas(), count, (nx, ny) => this._infinityRole(nx, ny));
-    else if (centerpiece === 'fireworks') this._buildFireworks(count);
+    else if (centerpiece === 'fu') this._buildCanvasShape(drawFuCanvas(), count, (nx, ny) => this._fuRole(nx, ny));
+    else if (centerpiece === 'pumpkin') this._buildCanvasShape(drawPumpkinCanvas(), count, (nx, ny) => this._pumpkinRole(nx, ny));
+    else if (centerpiece === 'delivery') this._buildDelivery();
     else {
       this.active = false;
       this.group.visible = false;
     }
+  }
+
+  _buildDelivery() {
+    const count = this._mobile ? 3300 : 5800;
+    const brand = getBrand(this.brandId);
+    const wantsLogo = this.deliveryMode === 'logo' && brand.id !== 'none' && brand.mark;
+    const spec = wantsLogo ? drawBrandMarkCanvas(brand) : drawDeliveryTextCanvas(this.deliveryMode === 'logo' ? '喜提新车' : this.deliveryMode);
+    this._buildCanvasShape(spec, count, (nx, ny) => this._deliveryRole(nx, ny));
+  }
+
+  _deliveryRole(nx, ny) {
+    if (ny > 0.72) return pickWeighted([[0, 0.38], [4, 0.28], [3, 0.2], [2, 0.14]]);
+    return pickWeighted([[2, 0.28], [0, 0.25], [1, 0.21], [4, 0.16], [3, 0.1]]);
+  }
+
+  _fuRole() {
+    return pickWeighted([[4, 0.34], [0, 0.28], [2, 0.2], [1, 0.12], [3, 0.06]]);
+  }
+
+  _pumpkinRole(nx, ny) {
+    if (ny < 0.22) return pickWeighted([[3, 0.55], [1, 0.3], [2, 0.15]]);
+    return pickWeighted([[0, 0.4], [1, 0.22], [2, 0.16], [4, 0.16], [3, 0.06]]);
   }
 
   _yearRole(nx) {

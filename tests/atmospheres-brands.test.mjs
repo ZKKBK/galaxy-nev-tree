@@ -11,10 +11,9 @@ import {
 import { BRANDS, BRAND_NONE, BRAND_ORDER, brandMarkSvg, getBrand } from '../src/config/brands.js';
 import { THEMES } from '../src/config/themes.js';
 import { ATMOSPHERE_TRACKS, CHRISTMAS_TRACKS } from '../src/config/tracks.js';
-import { sanitizeManifest } from '../supabase/functions/tree-share/validation.mjs';
 import { classifyDisplay } from '../src/layout/displayProfile.js';
 
-test('eight scenes cover distinct themes, effects, greetings, subtitles and blessing content', () => {
+test('nine scenes cover distinct themes, effects, greetings and centerpieces', () => {
   assert.deepEqual(ATMOSPHERE_ORDER, [
     'christmas',
     'newyear',
@@ -23,6 +22,7 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
     'birthday',
     'delivery',
     'anniversary',
+    'halloween',
     'proposal',
   ]);
   const themeIds = new Set();
@@ -41,14 +41,9 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
     if (id === 'christmas') {
       assert.equal(atmosphere.subtitle, '', 'Christmas should not default to any TO: line');
       assert.equal(atmosphere.showSubtitle, false);
-      assert.equal(atmosphere.blessing.to, '');
-    } else {
+    } else if (atmosphere.showSubtitle) {
       assert.ok(atmosphere.subtitle, `${id} should have a default second line`);
-      assert.equal(atmosphere.showSubtitle, true);
-      assert.ok(atmosphere.blessing.to, `${id} should keep its opening letter heading`);
     }
-    assert.ok(atmosphere.blessing.lines.length >= 3);
-    assert.ok(atmosphere.fireworkText);
     assert.ok(atmosphere.fxColors.length >= 4);
     themeIds.add(atmosphere.themeId);
     greetings.add(atmosphere.greeting);
@@ -56,22 +51,32 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
     centerpieces.add(atmosphere.centerpiece);
   }
 
-  assert.equal(themeIds.size, 8);
-  assert.equal(greetings.size, 8);
-  assert.equal(centerpieces.size, 8, 'every scene should have its own 3D centerpiece');
-  for (const effect of ['fireworks', 'lanterns', 'meteors', 'confetti', 'partyRibbons', 'hearts', 'petals']) {
+  assert.equal(themeIds.size, 9);
+  assert.equal(greetings.size, 9);
+  assert.equal(centerpieces.size, 9, 'every scene should have its own centerpiece');
+  for (const effect of ['auroraDust', 'fireworks', 'lanterns', 'meteors', 'confetti', 'partyRibbons', 'hearts', 'halloween', 'romantic']) {
     assert.ok(effects.has(effect), `missing effect ${effect}`);
   }
   assert.equal(ATMOSPHERES.christmas.centerpiece, 'tree');
-  assert.equal(ATMOSPHERES.spring.centerpiece, 'fireworks');
+  assert.equal(ATMOSPHERES.spring.centerpiece, 'fu');
   assert.equal(ATMOSPHERES.delivery.fx, 'partyRibbons');
   assert.equal(ATMOSPHERES.newyear.centerpiece, 'year');
+  assert.equal(ATMOSPHERES.newyear.name, '新年');
+  assert.equal(ATMOSPHERES.newyear.fullName, '新年烟花');
   assert.equal(ATMOSPHERES.meteor.centerpiece, 'moon');
+  assert.equal(ATMOSPHERES.meteor.showSubtitle, false);
   assert.equal(ATMOSPHERES.birthday.centerpiece, 'cake');
-  assert.equal(ATMOSPHERES.delivery.centerpiece, 'car');
+  assert.equal(ATMOSPHERES.delivery.centerpiece, 'delivery');
   assert.equal(ATMOSPHERES.anniversary.centerpiece, 'heart');
-  assert.equal(ATMOSPHERES.proposal.centerpiece, 'infinity');
-  assert.equal(ATMOSPHERES.proposal.fx, 'petals');
+  assert.equal(ATMOSPHERES.halloween.centerpiece, 'pumpkin');
+  assert.equal(ATMOSPHERES.halloween.fx, 'halloween');
+  assert.equal(ATMOSPHERES.proposal.centerpiece, 'none');
+  assert.equal(ATMOSPHERES.proposal.fx, 'romantic');
+  assert.equal(ATMOSPHERES.proposal.hideGalaxy, true);
+  assert.equal(ATMOSPHERES.delivery.hideGalaxy, true);
+  for (const id of ['spring', 'delivery', 'birthday', 'proposal', 'halloween']) {
+    assert.equal(ATMOSPHERES[id].shootingStars, false, `${id} should not use shooting stars`);
+  }
   assert.equal(ATMOSPHERES.christmas.snow, 1);
   assert.equal(ATMOSPHERES.newyear.snow, 0);
   assert.equal(ATMOSPHERES.birthday.snow, 0);
@@ -123,16 +128,17 @@ test('spring festival and meteor shower chips follow the calendar', () => {
   assert.equal(formatAtmosphereChip('proposal', winter), '以爱之名 · 共赴余生');
 });
 
-test('brand switcher ships thirteen mainstream NEV brands plus the default no-logo option', () => {
+test('brand switcher ships nineteen NEV brands plus the default no-logo option', () => {
   assert.deepEqual(BRAND_ORDER, [
     'zeekr', 'nio', 'xpeng', 'liAuto', 'xiaomi',
-    'byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely', 'tesla',
+    'byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely',
+    'galaxy', 'lynkco', 'hima', 'onvo', 'firefly', 'im', 'tesla',
   ]);
   assert.equal(BRAND_NONE.id, 'none');
   assert.equal(getBrand(undefined).id, 'none');
   const names = BRAND_ORDER.map((id) => BRANDS[id].name);
-  assert.deepEqual(names, ['极氪', '蔚来', '小鹏', '理想', '小米', '比亚迪', '问界', '零跑', '深蓝', '阿维塔', '岚图', '吉利', '特斯拉']);
-  for (const id of ['byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely']) {
+  assert.deepEqual(names, ['极氪', '蔚来', '小鹏', '理想', '小米', '比亚迪', '问界', '零跑', '深蓝', '阿维塔', '岚图', '吉利', '银河', '领克', '鸿蒙智行', '乐道', '萤火虫', '智己', '特斯拉']);
+  for (const id of ['byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely', 'galaxy', 'lynkco', 'hima', 'onvo', 'firefly', 'im']) {
     assert.ok(BRANDS[id], `missing new brand ${id}`);
     assert.ok(BRANDS[id].accent.startsWith('#'));
   }
@@ -149,6 +155,9 @@ test('brand switcher ships thirteen mainstream NEV brands plus the default no-lo
   }
   assert.match(brandMarkSvg('liAuto'), /fill-rule="evenodd"/);
   assert.match(brandMarkSvg('none'), /circle/);
+  // 深蓝只保留图形徽标，不再带英文文字路径。
+  assert.equal(BRANDS.deepal.mark.paths.length, 1);
+  assert.ok(BRANDS.deepal.mark.viewBox[2] < 25);
 });
 
 test('car head-unit touch screens get desktop rendering while phones stay in mobile mode', () => {
@@ -162,55 +171,6 @@ test('car head-unit touch screens get desktop rendering while phones stay in mob
   assert.deepEqual(classifyDisplay({ width: 1440, height: 900, coarsePointer: false }), { mobile: false, carDisplay: false });
 });
 
-test('shared manifests carry new scenes, custom subtitle and fixed pixel title size within bounds', () => {
-  const shareId = '12345678-1234-4123-8123-123456789abc';
-  const manifest = sanitizeManifest({
-    photos: [],
-    files: [],
-    greeting: 'Marry Me',
-    blessing: { to: '', lines: [] },
-    themeId: 'proposalVelvet',
-    atmosphereId: 'proposal',
-    brandId: 'zeekr',
-    subtitle: '  To: 小美 · 极氪 001  ',
-    showSubtitle: true,
-    titleSize: 120,
-  }, shareId);
-  assert.equal(manifest.themeId, 'proposalVelvet');
-  assert.equal(manifest.atmosphereId, 'proposal');
-  assert.equal(manifest.brandId, 'zeekr');
-  assert.equal(manifest.subtitle, 'To: 小美 · 极氪 001');
-  assert.equal(manifest.showSubtitle, true);
-  assert.equal(manifest.titleSize, 120);
-
-  const clamped = sanitizeManifest({
-    photos: [],
-    files: [],
-    greeting: 'New Car Day',
-    themeId: 'deliveryDawn',
-    atmosphereId: 'delivery',
-    brandId: 'tesla',
-    subtitle: '我的第一台爱车',
-    titleSize: 999,
-  }, shareId);
-  assert.equal(clamped.titleSize, 160);
-  assert.equal(clamped.atmosphereId, 'delivery');
-  assert.equal(clamped.brandId, 'tesla');
-
-  const stripped = sanitizeManifest({
-    photos: [],
-    files: [],
-    themeId: 'unknownTheme',
-    atmosphereId: 'unknownScene',
-    brandId: 'unknownBrand',
-    titleSize: 5,
-  }, shareId);
-  assert.equal(stripped.themeId, 'pinkGold');
-  assert.equal(stripped.atmosphereId, undefined);
-  assert.equal(stripped.brandId, undefined);
-  assert.equal(stripped.titleSize, 28);
-});
-
 test('every atmosphere has its own aligned, switchable soundtrack and Christmas keeps the original three', () => {
   assert.equal(CHRISTMAS_TRACKS.length, 3);
   assert.equal(ATMOSPHERE_TRACKS.christmas, CHRISTMAS_TRACKS);
@@ -222,6 +182,7 @@ test('every atmosphere has its own aligned, switchable soundtrack and Christmas 
     'birthday',
     'delivery',
     'anniversary',
+    'halloween',
     'proposal',
   ]);
 
