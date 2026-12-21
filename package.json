@@ -12,8 +12,14 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/cinzel": "5.3.1",
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/creepster": "5.3.1",
+    "@fontsource/fredoka": "5.3.1",
     "@fontsource/great-vibes": "5.3.1",
     "@fontsource/long-cang": "5.3.1",
+    "@fontsource/playfair-display": "5.3.1",
     "three": "^0.170.0"
   },
   "devDependencies": {

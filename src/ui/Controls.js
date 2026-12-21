@@ -3,6 +3,7 @@ import {
   ATMOSPHERE_ORDER,
   formatAtmosphereChip,
   getAtmosphere,
+  getNewYearTarget,
 } from '../config/atmospheres.js';
 import { BRANDS, BRAND_ORDER, brandMarkSvg, getBrand } from '../config/brands.js';
 import { CHRISTMAS_THEME_ORDER, THEMES } from '../config/themes.js';
@@ -18,9 +19,10 @@ const BRAND_STORAGE_KEY = 'galaxy_tree_brand';
 const CHRISTMAS_THEME_STORAGE_KEY = 'galaxy_tree_christmas_theme';
 const DELIVERY_CENTER_STORAGE_KEY = 'galaxy_tree_delivery_center';
 const GREETING_STORAGE_KEY = 'galaxy_tree_greeting';
-const SUBTITLE_STORAGE_KEY = 'galaxy_tree_subtitle';
-const SUBTITLE_ENABLED_STORAGE_KEY = 'galaxy_tree_subtitle_enabled';
 const TITLE_SIZE_STORAGE_KEY = 'galaxy_tree_title_size';
+const TITLE_VISIBLE_STORAGE_KEY = 'galaxy_tree_title_visible';
+const BIRTHDAY_AGE_STORAGE_KEY = 'galaxy_tree_birthday_age';
+const NEWYEAR_TARGET_STORAGE_KEY = 'galaxy_tree_newyear_target';
 const TITLE_SIZE_MIN = 28;
 const TITLE_SIZE_MAX = 160;
 const DELIVERY_CENTERS = [
@@ -65,7 +67,6 @@ export class Controls {
     this.toolbarHidden = false;
 
     this.greetingEl = document.getElementById('greeting');
-    this.heroSubtitle = document.getElementById('hero-subtitle');
     this.heroCopy = document.querySelector('.hero-copy');
     this.topQuick = document.querySelector('.top-quick');
     this.btnCopyEdit = document.getElementById('btn-copy-edit');
@@ -102,13 +103,16 @@ export class Controls {
     this.deliveryOptions = document.getElementById('delivery-center-options');
     this.christmasSection = document.getElementById('christmas-palette-section');
     this.christmasOptions = document.getElementById('christmas-palette-options');
+    this.birthdaySection = document.getElementById('birthday-section');
+    this.inputBirthdayAge = document.getElementById('input-birthday-age');
+    this.newyearSection = document.getElementById('newyear-section');
+    this.inputNewYearTarget = document.getElementById('input-newyear-target');
 
     this.copyModal = document.getElementById('copy-modal');
     this.copyModalScene = document.getElementById('copy-modal-scene');
     this.btnCopyClose = document.getElementById('btn-copy-close');
+    this.inputHeroTitleVisible = document.getElementById('input-hero-title-visible');
     this.inputHeroTitle = document.getElementById('input-hero-title');
-    this.inputHeroSubtitleEnabled = document.getElementById('input-hero-subtitle-enabled');
-    this.inputHeroSubtitle = document.getElementById('input-hero-subtitle');
     this.inputHeroSize = document.getElementById('input-hero-size');
     this.copySizeValue = document.getElementById('copy-size-value');
     this.btnCopySave = document.getElementById('btn-copy-save');
@@ -120,19 +124,21 @@ export class Controls {
     this.deliveryButtons = new Map();
     this.paletteButtons = new Map();
     this.editingGreeting = false;
-    this.editingSubtitle = false;
 
     this.savedGreeting = this._loadGreeting(this.atmosphereId) || this._defaultGreeting();
-    this.subtitle = this._loadSubtitle(this.atmosphereId);
-    this.showSubtitle = this._loadShowSubtitle(this.atmosphereId);
     this.titleSize = this._loadTitleSize(this.atmosphereId);
+    this.titleVisible = this._loadTitleVisible(this.atmosphereId);
+    this.birthdayAge = this._loadBirthdayAge();
+    this.newYearTargetMs = this._loadNewYearTargetMs();
 
+    this.experience.setNewYearTargetMs(this.newYearTargetMs);
     this.experience.setDeliveryMode(this.deliveryMode);
     this.experience.setAtmosphere(this.atmosphereId, {
       immediate: true,
       themeId: this._themeForAtmosphere(this.atmosphereId),
     });
     this.experience.setBrand(this.brandId);
+    this.experience.setBirthdayAge(this.birthdayAge);
     this.sound?.setAtmosphere?.(this.atmosphereId);
     this.fx?.setAtmosphere?.(this.atmosphereId, this._atmosphere().fxColors);
 
@@ -141,6 +147,7 @@ export class Controls {
     this._initBrandTiles();
     this._initDeliveryOptions();
     this._initPaletteOptions();
+    if (this.inputBirthdayAge) this.inputBirthdayAge.value = String(this.birthdayAge);
     this._initHintText();
     this._initDeckMetrics();
     this._bindEvents();
@@ -165,28 +172,16 @@ export class Controls {
     return this._atmosphere().greeting || 'Merry Christmas';
   }
 
-  _defaultSubtitle() {
-    return this._atmosphere().subtitle || '';
-  }
-
-  _defaultShowSubtitle() {
-    return this._atmosphere().showSubtitle !== false;
-  }
-
   _greetingKey(atmosphereId = this.atmosphereId) {
     return `${GREETING_STORAGE_KEY}:${atmosphereId || 'christmas'}`;
   }
 
-  _subtitleKey(atmosphereId = this.atmosphereId) {
-    return `${SUBTITLE_STORAGE_KEY}:${atmosphereId || 'christmas'}`;
-  }
-
-  _subtitleEnabledKey(atmosphereId = this.atmosphereId) {
-    return `${SUBTITLE_ENABLED_STORAGE_KEY}:${atmosphereId || 'christmas'}`;
-  }
-
   _titleSizeKey(atmosphereId = this.atmosphereId) {
     return `${TITLE_SIZE_STORAGE_KEY}:${atmosphereId || 'christmas'}`;
+  }
+
+  _titleVisibleKey(atmosphereId = this.atmosphereId) {
+    return `${TITLE_VISIBLE_STORAGE_KEY}:${atmosphereId || 'christmas'}`;
   }
 
   _loadAtmosphere() {
@@ -237,26 +232,35 @@ export class Controls {
     return getAtmosphere(id).greeting || 'Merry Christmas';
   }
 
-  _loadSubtitle(atmosphereId = this.atmosphereId) {
-    const id = atmosphereId || 'christmas';
+  _loadBirthdayAge() {
     try {
-      const saved = localStorage.getItem(this._subtitleKey(id));
-      if (typeof saved === 'string') return saved.slice(0, 60);
+      const saved = Number.parseInt(localStorage.getItem(BIRTHDAY_AGE_STORAGE_KEY), 10);
+      if (Number.isFinite(saved) && saved >= 1 && saved <= 120) return saved;
     } catch {}
-    return getAtmosphere(id).subtitle || '';
+    return 18;
   }
 
-  _loadShowSubtitle(atmosphereId = this.atmosphereId) {
-    const id = atmosphereId || 'christmas';
+  _loadNewYearTargetMs() {
     try {
-      const saved = localStorage.getItem(this._subtitleEnabledKey(id));
-      if (saved === '0') return false;
-      if (saved === '1') return true;
+      const saved = localStorage.getItem(NEWYEAR_TARGET_STORAGE_KEY);
+      if (saved) {
+        const ms = new Date(saved).getTime();
+        if (Number.isFinite(ms)) return ms;
+      }
     } catch {}
-    const atmosphere = getAtmosphere(id);
-    // 旧版本可能存过默认开启；流星雨和万圣节按新默认不显示副标题。
-    if (id === 'meteor' || id === 'halloween') return false;
-    return atmosphere.showSubtitle !== false;
+    return getNewYearTarget(new Date()).target.getTime();
+  }
+
+  _toLocalDateTimeValue(ms) {
+    const d = new Date(ms);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  _syncNewYearInput() {
+    if (!this.inputNewYearTarget) return;
+    if (document.activeElement === this.inputNewYearTarget) return;
+    this.inputNewYearTarget.value = this._toLocalDateTimeValue(this.newYearTargetMs);
   }
 
   _loadTitleSize(atmosphereId = this.atmosphereId) {
@@ -268,25 +272,25 @@ export class Controls {
     return this._defaultTitleSize(id);
   }
 
+  _loadTitleVisible(atmosphereId = this.atmosphereId) {
+    const id = atmosphereId || 'christmas';
+    try {
+      return localStorage.getItem(this._titleVisibleKey(id)) !== '0';
+    } catch {
+      return true;
+    }
+  }
+
   _syncCopySizeLabel() {
     if (!this.copySizeValue || !this.inputHeroSize) return;
     this.copySizeValue.textContent = `${Math.round(Number(this.inputHeroSize.value) || this._defaultTitleSize())}px`;
   }
 
-  _syncSubtitleToggle() {
-    if (!this.inputHeroSubtitleEnabled || !this.inputHeroSubtitle) return;
-    const enabled = Boolean(this.inputHeroSubtitleEnabled.checked);
-    this.inputHeroSubtitle.disabled = !enabled;
-    this.inputHeroSubtitle.closest('.blessing-field')?.classList.toggle('is-disabled', !enabled);
-  }
-
   _fillCopyDefaults() {
     const defaults = this._atmosphere();
+    if (this.inputHeroTitleVisible) this.inputHeroTitleVisible.checked = true;
     if (this.inputHeroTitle) this.inputHeroTitle.value = defaults.greeting || '';
-    if (this.inputHeroSubtitleEnabled) this.inputHeroSubtitleEnabled.checked = defaults.showSubtitle !== false;
-    if (this.inputHeroSubtitle) this.inputHeroSubtitle.value = defaults.subtitle || '';
     if (this.inputHeroSize) this.inputHeroSize.value = String(Math.round(this._defaultTitleSize()));
-    this._syncSubtitleToggle();
     this._syncCopySizeLabel();
   }
 
@@ -294,11 +298,9 @@ export class Controls {
     if (!this.copyModal) return;
     this.setSettingsOpen(false);
     if (this.editingGreeting) this._finishEditGreeting(true);
-    if (this.editingSubtitle) this._finishEditSubtitle(true);
     if (this.copyModalScene) this.copyModalScene.textContent = this._atmosphere().fullName;
+    if (this.inputHeroTitleVisible) this.inputHeroTitleVisible.checked = this.titleVisible !== false;
     if (this.inputHeroTitle) this.inputHeroTitle.value = this.savedGreeting || '';
-    if (this.inputHeroSubtitleEnabled) this.inputHeroSubtitleEnabled.checked = Boolean(this.showSubtitle);
-    if (this.inputHeroSubtitle) this.inputHeroSubtitle.value = this.subtitle || '';
     if (this.inputHeroSize) {
       this.inputHeroSize.value = String(Math.round(clampNumber(
         Number.isFinite(this.titleSize) ? this.titleSize : this._defaultTitleSize(),
@@ -306,7 +308,6 @@ export class Controls {
         TITLE_SIZE_MAX
       )));
     }
-    this._syncSubtitleToggle();
     this._syncCopySizeLabel();
     this.copyModal.classList.remove('hidden');
     this.inputHeroTitle?.focus();
@@ -320,8 +321,7 @@ export class Controls {
   _saveCopy() {
     if (!this.copyModal) return;
     const title = (this.inputHeroTitle?.value || '').trim() || this._defaultGreeting();
-    const subtitle = (this.inputHeroSubtitle?.value || '').trim().replace(/\s+/g, ' ').slice(0, 60);
-    const showSubtitle = this.inputHeroSubtitleEnabled ? Boolean(this.inputHeroSubtitleEnabled.checked) : Boolean(this.showSubtitle);
+    const titleVisible = this.inputHeroTitleVisible ? Boolean(this.inputHeroTitleVisible.checked) : true;
     const rawSize = Number.parseFloat(this.inputHeroSize?.value);
     const size = Math.round(clampNumber(
       Number.isFinite(rawSize) ? rawSize : this._defaultTitleSize(),
@@ -329,19 +329,17 @@ export class Controls {
       TITLE_SIZE_MAX
     ));
     this.savedGreeting = title;
-    this.subtitle = subtitle;
-    this.showSubtitle = showSubtitle;
     this.titleSize = size;
+    this.titleVisible = titleVisible;
     try {
       localStorage.setItem(this._greetingKey(), title);
-      localStorage.setItem(this._subtitleKey(), subtitle);
-      localStorage.setItem(this._subtitleEnabledKey(), showSubtitle ? '1' : '0');
       localStorage.setItem(this._titleSizeKey(), String(size));
+      localStorage.setItem(this._titleVisibleKey(), titleVisible ? '1' : '0');
       if (this.atmosphereId === 'christmas') localStorage.setItem(GREETING_STORAGE_KEY, title);
     } catch {}
     this._applyHeroCopy();
     this.closeCopyModal();
-    this._showToast('主文案已更新 · 点击标题或第二行也可以直接修改');
+    this._showToast('主标题已更新 · 点击标题也可以直接修改');
   }
 
   _defaultTitleSize(atmosphereId = this.atmosphereId) {
@@ -370,19 +368,18 @@ export class Controls {
     this.greetingEl.style.fontSize = `${Math.round(clampNumber(size, TITLE_SIZE_MIN, TITLE_SIZE_MAX))}px`;
   }
 
-  _applySubtitle() {
-    if (!this.heroSubtitle) return;
-    const value = this.subtitle || '';
-    if (this.heroSubtitle.textContent !== value) this.heroSubtitle.textContent = value;
-    const visible = Boolean(this.showSubtitle) && Boolean(value);
-    this.heroSubtitle.classList.toggle('is-empty', !visible);
-    this.heroSubtitle.setAttribute('aria-hidden', String(!visible));
-  }
-
   _applyHeroCopy() {
     if (this.greetingEl) this.greetingEl.textContent = this.savedGreeting;
-    this._applySubtitle();
     this._applyTitleSize();
+    this._applyTitleVisibility();
+  }
+
+  _applyTitleVisibility() {
+    if (!this.greetingEl) return;
+    const visible = this.titleVisible !== false;
+    this.greetingEl.classList.toggle('greeting-hidden', !visible);
+    this.greetingEl.setAttribute('aria-hidden', String(!visible));
+    this.greetingEl.inert = !visible || this.experience.mode !== 'TREE';
   }
 
   _initGreeting() {
@@ -569,6 +566,22 @@ export class Controls {
 
   _updateAtmosphereChip() {
     if (!this.atmosphereChip) return;
+    if (this.atmosphereId === 'newyear' && Number.isFinite(this.newYearTargetMs)) {
+      const target = new Date(this.newYearTargetMs);
+      const diff = this.newYearTargetMs - Date.now();
+      if (diff <= 0) {
+        this.atmosphereChip.textContent = `${target.getFullYear()} · 新年快乐 · 万象更新`;
+      } else {
+        const total = Math.floor(diff / 1000);
+        const days = Math.floor(total / 86400);
+        const pad = (n) => String(n).padStart(2, '0');
+        const clock = `${pad(Math.floor((total % 86400) / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+        this.atmosphereChip.textContent = days > 0
+          ? `距 ${target.getFullYear()} 新年 ${days} 天 ${clock}`
+          : `距 ${target.getFullYear()} 新年 ${clock}`;
+      }
+      return;
+    }
     this.atmosphereChip.textContent = formatAtmosphereChip(this.atmosphereId || 'christmas');
   }
 
@@ -583,6 +596,9 @@ export class Controls {
   _syncSceneSections() {
     if (this.deliverySection) this.deliverySection.classList.toggle('hidden', this.atmosphereId !== 'delivery');
     if (this.christmasSection) this.christmasSection.classList.toggle('hidden', this.atmosphereId !== 'christmas');
+    if (this.birthdaySection) this.birthdaySection.classList.toggle('hidden', this.atmosphereId !== 'birthday');
+    if (this.newyearSection) this.newyearSection.classList.toggle('hidden', this.atmosphereId !== 'newyear');
+    this._syncNewYearInput();
     for (const [id, btn] of this.deliveryButtons) {
       const active = id === this.deliveryMode;
       btn.classList.toggle('active', active);
@@ -631,7 +647,6 @@ export class Controls {
   switchAtmosphere(atmosphereId) {
     if (!ATMOSPHERES[atmosphereId] || atmosphereId === this.atmosphereId) return;
     if (this.editingGreeting) this._finishEditGreeting(true);
-    if (this.editingSubtitle) this._finishEditSubtitle(true);
     this.atmosphereId = atmosphereId;
     try {
       localStorage.setItem(ATMOSPHERE_STORAGE_KEY, atmosphereId);
@@ -640,9 +655,8 @@ export class Controls {
     this.sound?.setAtmosphere?.(atmosphereId);
     this.fx?.setAtmosphere?.(atmosphereId, getAtmosphere(atmosphereId).fxColors);
     this.savedGreeting = this._loadGreeting(atmosphereId);
-    this.subtitle = this._loadSubtitle(atmosphereId);
-    this.showSubtitle = this._loadShowSubtitle(atmosphereId);
     this.titleSize = this._loadTitleSize(atmosphereId);
+    this.titleVisible = this._loadTitleVisible(atmosphereId);
     this._initGreeting();
     this.applyAtmosphereUI();
     this.syncSoundUI();
@@ -723,8 +737,7 @@ export class Controls {
     if (!this.greetingEl) return;
     const hidden = this.experience.mode !== 'TREE';
     if (hidden && this.editingGreeting) this._finishEditGreeting(true);
-    if (hidden && this.editingSubtitle) this._finishEditSubtitle(true);
-    this.greetingEl.inert = hidden;
+    this._applyTitleVisibility();
     this.heroCopy?.classList.toggle('copy-hidden', hidden);
     this.topQuick?.classList.toggle('copy-hidden', hidden);
   }
@@ -741,7 +754,7 @@ export class Controls {
   }
 
   _beginEditGreeting() {
-    if (this.editingGreeting) return;
+    if (this.editingGreeting || this.titleVisible === false) return;
     this.editingGreeting = true;
     this.savedGreeting = this.greetingEl.textContent.trim() || this.savedGreeting || this._defaultGreeting();
     this.greetingEl.contentEditable = 'true';
@@ -768,38 +781,6 @@ export class Controls {
     } else {
       this.greetingEl.textContent = this.savedGreeting;
     }
-  }
-
-  _beginEditSubtitle() {
-    if (this.editingSubtitle || this.editingGreeting || !this.heroSubtitle) return;
-    if (!this.showSubtitle) return;
-    if (!this.subtitle) {
-      this.openCopyModal();
-      return;
-    }
-    this.editingSubtitle = true;
-    this.heroSubtitle.contentEditable = 'true';
-    this.heroSubtitle.focus();
-    const sel = window.getSelection();
-    const range = document.createRange();
-    range.selectNodeContents(this.heroSubtitle);
-    sel.removeAllRanges();
-    sel.addRange(range);
-  }
-
-  _finishEditSubtitle(save) {
-    if (!this.editingSubtitle) return;
-    this.editingSubtitle = false;
-    if (!this.heroSubtitle) return;
-    this.heroSubtitle.contentEditable = 'false';
-    if (save) {
-      const next = this.heroSubtitle.textContent.replace(/\s+/g, ' ').trim().slice(0, 60);
-      this.subtitle = next;
-      try {
-        localStorage.setItem(this._subtitleKey(), next);
-      } catch {}
-    }
-    this._applySubtitle();
   }
 
   setSettingsOpen(open) {
@@ -908,8 +889,13 @@ export class Controls {
     this._syncTextHiddenUI();
   }
 
+  setNewYearCenterStage(stage) {
+    const hideHero = this.atmosphereId === 'newyear' && stage === 'greeting';
+    document.body.classList.toggle('newyear-center-greeting', hideHero);
+  }
+
   _onKeydown(e) {
-    if (this.editingGreeting || this.editingSubtitle) return;
+    if (this.editingGreeting) return;
     if (e.key === 'Escape') {
       if (this.settingsOpen) {
         this.setSettingsOpen(false);
@@ -1000,9 +986,33 @@ export class Controls {
       }
     });
     this.inputHeroSize?.addEventListener('input', () => this._syncCopySizeLabel());
-    this.inputHeroSubtitleEnabled?.addEventListener('change', () => this._syncSubtitleToggle());
     this.btnCopySave?.addEventListener('click', () => this._saveCopy());
     this.btnCopyReset?.addEventListener('click', () => this._fillCopyDefaults());
+    this.inputBirthdayAge?.addEventListener('change', () => {
+      const raw = Number.parseInt(this.inputBirthdayAge.value, 10);
+      const age = Number.isFinite(raw) ? clampNumber(Math.round(raw), 1, 120) : 18;
+      this.birthdayAge = age;
+      this.inputBirthdayAge.value = String(age);
+      try {
+        localStorage.setItem(BIRTHDAY_AGE_STORAGE_KEY, String(age));
+      } catch {}
+      this.experience.setBirthdayAge(age);
+    });
+    this.inputNewYearTarget?.addEventListener('change', () => {
+      const ms = new Date(this.inputNewYearTarget.value).getTime();
+      if (!Number.isFinite(ms)) {
+        this._syncNewYearInput();
+        return;
+      }
+      this.newYearTargetMs = ms;
+      try {
+        localStorage.setItem(NEWYEAR_TARGET_STORAGE_KEY, new Date(ms).toISOString());
+      } catch {}
+      this.experience.setNewYearTargetMs(ms);
+      this._syncNewYearInput();
+      this._updateAtmosphereChip();
+      this._showToast('新年倒计时时间已更新', 2200);
+    });
 
     this.selectQuality?.addEventListener('change', (e) => this.experience.setQuality(e.target.value));
     this.btnReset?.addEventListener('click', () => {
@@ -1035,19 +1045,6 @@ export class Controls {
         e.preventDefault();
         e.stopPropagation();
         this._finishEditGreeting(false);
-      }
-    });
-    this.heroSubtitle?.addEventListener('click', () => this._beginEditSubtitle());
-    this.heroSubtitle?.addEventListener('blur', () => this._finishEditSubtitle(true));
-    this.heroSubtitle?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        this._finishEditSubtitle(true);
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        this._finishEditSubtitle(false);
       }
     });
     document.addEventListener('keydown', (e) => this._onKeydown(e));

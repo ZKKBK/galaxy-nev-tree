@@ -3276,3 +3276,120 @@ body.is-fullscreen .fullscreen-exit:active,
   from { opacity: 0; transform: translate(-50%, 10px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* ───────────────────────── 场景专属英文字体 ───────────────────────── */
+
+body[data-atmosphere="newyear"] .greeting {
+  font-family: "Cinzel", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0.02em;
+  line-height: 1.12;
+}
+
+body[data-atmosphere="meteor"] .greeting {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.005em;
+}
+
+body[data-atmosphere="birthday"] .greeting {
+  font-family: "Fredoka", "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0.01em;
+}
+
+body[data-atmosphere="delivery"] .greeting {
+  font-family: "Barlow Condensed", "Bahnschrift", "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+body[data-atmosphere="anniversary"] .greeting {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.005em;
+}
+
+body[data-atmosphere="halloween"] .greeting {
+  font-family: "Creepster", "Great Vibes", cursive;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.035em;
+}
+
+body[data-atmosphere="proposal"] .greeting {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: -0.012em;
+}
+
+/* ───────────────────────── 生日年龄输入 ───────────────────────── */
+
+.birthday-age-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 247, 237, 0.82);
+  font: 500 12px/1 var(--font-ui);
+  letter-spacing: 0.03em;
+}
+
+.birthday-age-input {
+  width: 78px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  background: rgba(8, 7, 14, 0.72);
+  color: #fff8ef;
+  font: 600 16px/1 var(--font-ui);
+  text-align: center;
+  outline: none;
+}
+
+.birthday-age-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
+}
+
+.newyear-target-row {
+  flex-wrap: wrap;
+}
+
+.newyear-target-input {
+  flex: 1 1 190px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  background: rgba(8, 7, 14, 0.72);
+  color: #fff8ef;
+  font: 500 12px/1 var(--font-ui);
+  color-scheme: dark;
+  outline: none;
+}
+
+.newyear-target-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
+}
+
+/* 中央粒子显示 HAPPY NEW YEAR 时，暂时让左上角的主标题退场，避免同一句话重复。 */
+body.newyear-center-greeting .hero-copy {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

@@ -134,7 +134,7 @@ export class ShootingStar {
     if (p >= 1) {
       this.active = false;
       this.mesh.visible = false;
-      this.cooldown = 7.5 + Math.random() * 4.5;
+      this.cooldown = 10 + Math.random() * 5;
       return;
     }
 

@@ -4,6 +4,7 @@ import { ATMOSPHERES } from '../config/atmospheres.js';
 import { getBrand } from '../config/brands.js';
 import { BrandLogo } from './BrandLogo.js';
 import { SceneSculpture } from './SceneSculpture.js';
+import { BirthdayCake } from './BirthdayCake.js';
 import { TreeParticles } from './TreeParticles.js';
 import { RibbonMesh } from './RibbonMesh.js';
 import { SparkBurst } from './SparkBurst.js';
@@ -95,6 +96,8 @@ export class Experience {
     this.onFocusChange = options.onFocusChange || (() => {});
     this.onReticleUpdate = options.onReticleUpdate || (() => {});
     this.onPhotoFireworksChange = options.onPhotoFireworksChange || (() => {});
+    this.onNewYearStageChange = options.onNewYearStageChange || (() => {});
+    this._lastNewYearStage = '';
     this.playFireworksWithoutPhotos = options.playFireworksWithoutPhotos || (complete => complete());
     this.onFireworkSound = options.onFireworkSound || (() => {});
 
@@ -122,6 +125,8 @@ export class Experience {
     this.hideGalaxy = false;
     this.shootingStarsEnabled = true;
     this.deliveryMode = 'logo';
+    this.birthdayAge = 18;
+    this.newYearTargetMs = null;
     this.themeId = ATMOSPHERES.christmas.themeId;
     this.targetTheme = THEMES[this.themeId];
 
@@ -208,7 +213,7 @@ export class Experience {
   }
 
   _defaultDistance() {
-    // 竖屏手机为顶部主/副标题、树顶车标与底部八场景控制坞留出空间，树体略小但画面更完整。
+    // 竖屏手机为顶部主标题、树顶车标与底部九场景控制坞留出空间，树体略小但画面更完整。
     return this._isPortraitPhone() ? 28.0 : 23.0;
   }
 
@@ -238,12 +243,15 @@ export class Experience {
     this.brandLogo = new BrandLogo();
     this.brandLogo.setMobile(this.mobile);
     this.sceneSculpture = new SceneSculpture();
+    this.birthdayCake = new BirthdayCake();
+    this.birthdayCake.setAge(this.birthdayAge);
     this.ribbonMesh = new RibbonMesh(this.targetTheme);
     this.sparkBurst = new SparkBurst();
-    this.shootingStars = [1.5, 4, 6.5].map((delay) => new ShootingStar(delay));
+    this.shootingStars = [3.2, 6.8, 10.5].map((delay) => new ShootingStar(delay));
 
     this.scene.add(this.treeParticles.group);
     this.scene.add(this.sceneSculpture.group);
+    this.scene.add(this.birthdayCake.group);
     this.scene.add(this.brandLogo.group);
     this.scene.add(this.ribbonMesh.mesh);
     this.scene.add(this.sparkBurst.points);
@@ -393,6 +401,13 @@ export class Experience {
       brandId: this.brandId,
       deliveryMode: this.deliveryMode,
     });
+    if (atmosphere.centerpiece === 'year' && Number.isFinite(this.newYearTargetMs)) {
+      this.sceneSculpture?.setNewYearTarget?.({
+        targetMs: this.newYearTargetMs,
+        year: new Date(this.newYearTargetMs).getFullYear(),
+      });
+    }
+    this.birthdayCake?.setActive(atmosphere.id === 'birthday');
     this.brandLogo?.setAccent(atmosphere.logoAccent || atmosphere.accent || this.targetTheme.accent);
     this._emitStatus();
   }
@@ -414,6 +429,21 @@ export class Experience {
   setDeliveryMode(mode) {
     this.deliveryMode = mode || 'logo';
     this.sceneSculpture?.setDeliveryMode?.(this.deliveryMode);
+  }
+
+  setBirthdayAge(age) {
+    const next = Math.max(1, Math.min(120, Math.round(Number(age) || 18)));
+    this.birthdayAge = next;
+    this.birthdayCake?.setAge(next);
+  }
+
+  setNewYearTargetMs(targetMs) {
+    if (!Number.isFinite(targetMs)) return;
+    this.newYearTargetMs = targetMs;
+    this.sceneSculpture?.setNewYearTarget?.({
+      targetMs,
+      year: new Date(targetMs).getFullYear(),
+    });
   }
 
   setMode(mode) {
@@ -1127,6 +1157,18 @@ export class Experience {
         camera: this.camera,
         pixelScale,
       });
+      this.birthdayCake.update(dt, this.elapsed, {
+        introProgress: this.introProgress,
+        scatter: this.scatterFactor,
+        mobile: this.mobile,
+      });
+      const newYearStage = this.atmosphereId === 'newyear' && this.sceneSculpture.active
+        ? this.sceneSculpture._newYearStage
+        : '';
+      if (newYearStage !== this._lastNewYearStage) {
+        this._lastNewYearStage = newYearStage;
+        this.onNewYearStageChange(newYearStage);
+      }
       this.sparkBurst.update(dt, pixelScale);
       if (this.shootingStarsEnabled) {
         for (const star of this.shootingStars) {
@@ -1174,6 +1216,7 @@ export class Experience {
     this.treeParticles.dispose();
     this.brandLogo.dispose();
     this.sceneSculpture.dispose();
+    this.birthdayCake.dispose();
     this.ribbonMesh.dispose();
     this.sparkBurst.dispose();
     for (const star of this.shootingStars) star.dispose();

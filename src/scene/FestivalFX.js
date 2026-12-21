@@ -162,15 +162,19 @@ export class FestivalFX {
       this.petals = [];
       this.glyphs = this.mobile
         ? [
-            { x: 0.12, y: 0.68, size: 32, phase: 1.2, speed: 0.08, alpha: 0.12 },
-            { x: 0.88, y: 0.42, size: 38, phase: 3.4, speed: 0.07, alpha: 0.12 },
+            { x: 0.12, y: 0.27, size: 34, phase: 1.2, speed: 0.08, alpha: 0.28 },
+            { x: 0.86, y: 0.36, size: 40, phase: 3.4, speed: 0.07, alpha: 0.26 },
+            { x: 0.82, y: 0.66, size: 30, phase: 4.6, speed: 0.075, alpha: 0.22 },
           ]
         : [
-            { x: 0.93, y: 0.55, size: 62, phase: 0.4, speed: 0.09, alpha: 0.14 },
-            { x: 0.065, y: 0.7, size: 48, phase: 2.1, speed: 0.07, alpha: 0.11 },
-            { x: 0.82, y: 0.36, size: 38, phase: 4.2, speed: 0.06, alpha: 0.09 },
-            { x: 0.14, y: 0.32, size: 34, phase: 5.1, speed: 0.08, alpha: 0.1 },
+            { x: 0.88, y: 0.35, size: 56, phase: 0.4, speed: 0.09, alpha: 0.3 },
+            { x: 0.77, y: 0.64, size: 44, phase: 2.1, speed: 0.07, alpha: 0.24 },
+            { x: 0.08, y: 0.64, size: 52, phase: 4.2, speed: 0.06, alpha: 0.25 },
+            { x: 0.19, y: 0.4, size: 34, phase: 5.1, speed: 0.08, alpha: 0.2 },
+            { x: 0.92, y: 0.72, size: 36, phase: 1.7, speed: 0.07, alpha: 0.22 },
+            { x: 0.64, y: 0.24, size: 28, phase: 3.1, speed: 0.085, alpha: 0.18 },
           ];
+      this.glints = Array.from({ length: this.mobile ? 18 : 42 }, () => this._makeGlint());
       // 春节场景同样需要烟花：初始化烟花状态，绘制时与灯笼、花瓣叠加。
       this.sparks = [];
       this.rockets = [];
@@ -190,9 +194,9 @@ export class FestivalFX {
     }
 
     if (this.effect === 'partyRibbons') {
-      this.ribbons = Array.from({ length: this.mobile ? 28 : 60 }, () => this._makeRibbon(true));
+      this.ribbons = Array.from({ length: this.mobile ? 18 : 42 }, () => this._makeRibbon(true));
       this.confetti = Array.from({ length: this.mobile ? 42 : 90 }, () => this._makeConfetto(true));
-      this.glints = [];
+      this.glints = Array.from({ length: this.mobile ? 16 : 36 }, () => this._makeGlint());
       this.sparks = [];
       this.rockets = [];
       this.flares = [];
@@ -417,7 +421,7 @@ export class FestivalFX {
       vy: rand(0.055, 0.12),
       drift: rand(-0.012, 0.012),
       length: rand(0.055, 0.125),
-      width: rand(2.4, 5.2),
+      width: rand(1.05, 2.25),
       rot: rand(-0.75, 0.75),
       vr: rand(-0.7, 0.7),
       phase: rand(0, TAU),
@@ -572,12 +576,17 @@ export class FestivalFX {
     const minDim = Math.min(W, H);
 
     // 背景由 WebGL 的暖色主题天空提供；特效层保持透明，中央的车标/文案粒子才不会被遮住。
-    const stage = ctx.createRadialGradient(W * 0.5, H * 0.56, 10, W * 0.5, H * 0.56, Math.max(W, H) * 0.6);
-    stage.addColorStop(0, 'rgba(255, 154, 104, 0.13)');
-    stage.addColorStop(0.48, 'rgba(152, 104, 255, 0.06)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const stage = ctx.createRadialGradient(W * 0.5, H * 0.5, 10, W * 0.5, H * 0.55, Math.max(W, H) * 0.58);
+    stage.addColorStop(0, 'rgba(255, 186, 130, 0.075)');
+    stage.addColorStop(0.42, 'rgba(126, 110, 255, 0.03)');
     stage.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = stage;
     ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    this._drawGlints(ctx, W, H, 0.6);
 
     this._drawFireworks(ctx, dt, W, H);
 
@@ -657,33 +666,37 @@ export class FestivalFX {
   }
 
   _seedRomantic() {
+    this._romanticArtKey = '';
+    this._romanticArt = null;
     const layout = [
-      { x: 0.5, y: 0.27, r: 0.092, kind: 'heart', color: 1, rate: 0.55, phase: 0.2, amp: 0.006 },
-      { x: 0.355, y: 0.245, r: 0.068, kind: 'heart', color: 4, rate: 0.7, phase: 1.6, amp: 0.008 },
-      { x: 0.646, y: 0.255, r: 0.074, kind: 'heart', color: 1, rate: 0.62, phase: 2.7, amp: 0.007 },
-      { x: 0.275, y: 0.39, r: 0.066, kind: 'balloon', color: 0, rate: 0.8, phase: 0.9, amp: 0.009 },
-      { x: 0.73, y: 0.385, r: 0.069, kind: 'balloon', color: 1, rate: 0.74, phase: 2.1, amp: 0.008 },
-      { x: 0.39, y: 0.49, r: 0.053, kind: 'balloon', color: 2, rate: 0.9, phase: 3.4, amp: 0.008 },
-      { x: 0.61, y: 0.485, r: 0.055, kind: 'balloon', color: 3, rate: 0.85, phase: 4.3, amp: 0.008 },
-      { x: 0.205, y: 0.535, r: 0.048, kind: 'balloon', color: 1, rate: 0.95, phase: 5.1, amp: 0.007 },
-      { x: 0.8, y: 0.53, r: 0.05, kind: 'balloon', color: 0, rate: 0.88, phase: 1.2, amp: 0.007 },
+      { x: 0.5, y: 0.22, r: 0.084, kind: 'heart', color: 1, rate: 0.55, phase: 0.2, amp: 0.006 },
+      { x: 0.335, y: 0.23, r: 0.061, kind: 'heart', color: 4, rate: 0.7, phase: 1.6, amp: 0.008 },
+      { x: 0.665, y: 0.24, r: 0.067, kind: 'heart', color: 1, rate: 0.62, phase: 2.7, amp: 0.007 },
+      { x: 0.175, y: 0.36, r: 0.066, kind: 'balloon', color: 0, rate: 0.8, phase: 0.9, amp: 0.009 },
+      { x: 0.825, y: 0.355, r: 0.069, kind: 'balloon', color: 1, rate: 0.74, phase: 2.1, amp: 0.008 },
+      { x: 0.285, y: 0.435, r: 0.051, kind: 'balloon', color: 2, rate: 0.9, phase: 3.4, amp: 0.008 },
+      { x: 0.715, y: 0.43, r: 0.054, kind: 'balloon', color: 3, rate: 0.85, phase: 4.3, amp: 0.008 },
+      { x: 0.075, y: 0.545, r: 0.047, kind: 'balloon', color: 1, rate: 0.95, phase: 5.1, amp: 0.007 },
+      { x: 0.925, y: 0.535, r: 0.049, kind: 'balloon', color: 0, rate: 0.88, phase: 1.2, amp: 0.007 },
+      { x: 0.385, y: 0.335, r: 0.043, kind: 'balloon', color: 3, rate: 0.96, phase: 2.5, amp: 0.006 },
+      { x: 0.615, y: 0.325, r: 0.045, kind: 'balloon', color: 4, rate: 0.91, phase: 4.9, amp: 0.006 },
     ];
     this.balloons = layout.map((item) => ({ ...item }));
     this.hearts = [];
-    this.glints = Array.from({ length: this.mobile ? 16 : 32 }, () => this._makeGlint());
-    this.rosePetals = Array.from({ length: this.mobile ? 16 : 34 }, () => ({
+    this.glints = Array.from({ length: this.mobile ? 15 : 30 }, () => this._makeGlint());
+    this.rosePetals = Array.from({ length: this.mobile ? 14 : 30 }, () => ({
       x: rand(0.02, 0.98),
       y: rand(-0.08, 1.05),
-      size: rand(0.018, 0.042),
-      aspect: rand(0.42, 0.76),
-      speed: rand(0.022, 0.055),
-      sway: rand(0.008, 0.024),
-      rate: rand(0.6, 1.3),
+      size: rand(0.012, 0.031),
+      aspect: rand(0.4, 0.72),
+      speed: rand(0.017, 0.043),
+      sway: rand(0.007, 0.021),
+      rate: rand(0.55, 1.2),
       phase: rand(0, TAU),
       rot: rand(0, TAU),
-      vr: rand(-0.55, 0.55),
+      vr: rand(-0.48, 0.48),
       color: Math.floor(Math.random() * Math.max(1, this.rgbColors.length)),
-      alpha: rand(0.36, 0.8),
+      alpha: rand(0.3, 0.72),
     }));
   }
 
@@ -760,35 +773,91 @@ export class FestivalFX {
     ctx.restore();
   }
 
-  _drawRoseBouquet(ctx, W, H) {
-    const minDim = Math.min(W, H);
-    const cx = W * 0.5;
-    const cy = H * (this.mobile ? 0.675 : 0.69);
-    const r = minDim * (this.mobile ? 0.068 : 0.07);
-    const pink = this.rgbColors[1] || [255, 150, 180];
-    const blush = this.rgbColors[4] || [255, 180, 200];
-    const cream = this.rgbColors[0] || [255, 220, 190];
-    // 绿叶衬底
-    ctx.save();
-    ctx.fillStyle = 'rgba(75, 119, 89, 0.82)';
-    for (const [dx, dy, rot, size] of [[-1.1, 0.15, -0.7, 1.25], [1.12, 0.16, 0.65, 1.3], [0, 0.45, 0, 1.4], [-0.58, -0.4, -1.15, 0.95], [0.68, -0.32, 1.05, 1.0]]) {
-      ctx.save();
-      ctx.translate(cx + dx * r, cy + dy * r);
-      ctx.rotate(rot);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * size, r * size * 0.38, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
+  _roseHeartSprite() {
+    const key = `${this.width}x${this.height}`;
+    if (this._romanticArt && this._romanticArtKey === key) return this._romanticArt;
+    const c = document.createElement('canvas');
+    c.width = 640;
+    c.height = 640;
+    const g = c.getContext('2d');
+    const colors = this.rgbColors.length ? this.rgbColors : [[255, 214, 190], [255, 143, 182], [255, 255, 255], [201, 182, 255], [255, 180, 200]];
+    const R = 232;
+    const scale = R / 16;
+    const cx = 320;
+    const cy = 320 - 2.538 * scale;
+    const point = (t, k = 1) => {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return [cx + x * scale * k, cy + y * scale * k];
+    };
+    const colorOrder = [1, 4, 0, 2, 1, 2, 4, 0];
+
+    // 花瓶感衬叶：围绕花心轮廓的 16 片莫兰迪绿叶
+    g.save();
+    for (let i = 0; i < 16; i++) {
+      const t = (i / 16) * TAU + 0.12;
+      const [x, y] = point(t, 0.94);
+      g.save();
+      g.translate(x, y);
+      g.rotate(t + Math.PI / 2);
+      const leaf = g.createLinearGradient(0, -18, 0, 28);
+      leaf.addColorStop(0, 'rgba(126, 160, 127, 0.9)');
+      leaf.addColorStop(1, 'rgba(48, 91, 71, 0.9)');
+      g.fillStyle = leaf;
+      g.beginPath();
+      g.moveTo(0, -27);
+      g.quadraticCurveTo(25, -4, 0, 32);
+      g.quadraticCurveTo(-25, -4, 0, -27);
+      g.fill();
+      g.restore();
     }
-    // 九朵玫瑰组成的小花束
-    this._drawRose(ctx, cx - r * 1.12, cy - r * 0.12, r * 0.78, blush, 0.96);
-    this._drawRose(ctx, cx + r * 1.1, cy - r * 0.08, r * 0.8, pink, 0.96);
-    this._drawRose(ctx, cx - r * 0.56, cy - r * 0.52, r * 0.72, pink, 0.96);
-    this._drawRose(ctx, cx + r * 0.58, cy - r * 0.48, r * 0.74, cream, 0.96);
-    this._drawRose(ctx, cx, cy - r * 0.74, r * 0.82, blush, 1);
-    this._drawRose(ctx, cx - r * 0.62, cy + r * 0.44, r * 0.72, cream, 0.96);
-    this._drawRose(ctx, cx + r * 0.62, cy + r * 0.44, r * 0.72, blush, 0.96);
-    this._drawRose(ctx, cx, cy + r * 0.05, r * 0.9, pink, 1);
+    g.restore();
+
+    // 由 44 朵独立玫瑰组成的心形花墙：外圈、内圈、花心
+    const rings = [
+      { n: 24, k: 0.96, radius: 22, phase: 0.04, alpha: 0.98 },
+      { n: 14, k: 0.68, radius: 19, phase: 0.16, alpha: 1 },
+      { n: 6, k: 0.39, radius: 17, phase: 0.33, alpha: 1 },
+    ];
+    for (let ring = 0; ring < rings.length; ring++) {
+      const { n, k, radius, phase, alpha } = rings[ring];
+      for (let i = 0; i < n; i++) {
+        const t = (i / n) * TAU + phase + ring * 0.07;
+        const [x, y] = point(t, k);
+        const rgb = colors[colorOrder[(i + ring * 3) % colorOrder.length]] || colors[1];
+        this._drawRose(g, x, y + Math.sin(t * 3) * 3, radius * (0.9 + 0.16 * Math.sin(i * 2.1 + ring)), rgb, alpha);
+      }
+    }
+    const [centerX, centerY] = point(0, 0.06);
+    this._drawRose(g, centerX, centerY, 20, colors[1], 1);
+    this._romanticArt = c;
+    this._romanticArtKey = key;
+    return c;
+  }
+
+  _drawRoseBouquet(ctx, W, H) {
+    const time = this.elapsed;
+    const sprite = this._roseHeartSprite();
+    const size = this.mobile ? Math.min(W * 0.62, H * 0.27) : Math.min(W * 0.27, H * 0.4, 430);
+    const cx = W * 0.5;
+    const cy = H * (this.mobile ? 0.6 : 0.595);
+    const breath = 1 + 0.022 * Math.sin(time * 0.85);
+    ctx.save();
+    ctx.translate(cx, cy + Math.sin(time * 0.7) * 3);
+    ctx.rotate(Math.sin(time * 0.28) * 0.028);
+    ctx.scale(breath, breath);
+    const halo = ctx.createRadialGradient(0, 0, size * 0.08, 0, 0, size * 0.56);
+    halo.addColorStop(0, 'rgba(255, 229, 219, 0.24)');
+    halo.addColorStop(0.55, 'rgba(255, 145, 174, 0.1)');
+    halo.addColorStop(1, 'rgba(255, 145, 174, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.57, 0, TAU);
+    ctx.fill();
+    ctx.shadowColor = 'rgba(90, 16, 40, 0.45)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 12;
+    ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
     ctx.restore();
   }
 
@@ -1002,14 +1071,75 @@ export class FestivalFX {
     this._drawGlints(ctx, W, H, 1.12);
   }
 
+  _springFuSprite() {
+    if (this._springFu) return this._springFu;
+    const c = document.createElement('canvas');
+    c.width = 640;
+    c.height = 640;
+    const g = c.getContext('2d');
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 500px "STKaiti", "KaiTi", "Kaiti SC", "STSong", "Songti SC", "Noto Serif SC", "Microsoft YaHei", serif';
+    const fill = g.createLinearGradient(0, 80, 0, 570);
+    fill.addColorStop(0, '#fffbe6');
+    fill.addColorStop(0.42, '#ffe391');
+    fill.addColorStop(0.78, '#ffc55c');
+    fill.addColorStop(1, '#ff9d3a');
+    g.fillStyle = fill;
+    g.shadowColor = 'rgba(255, 160, 53, 0.95)';
+    g.shadowBlur = 42;
+    g.fillText('福', 320, 330);
+    g.fillText('福', 320, 330);
+    g.shadowBlur = 0;
+    g.lineWidth = 3;
+    g.strokeStyle = 'rgba(255, 250, 218, 0.58)';
+    g.strokeText('福', 320, 330);
+    g.fillStyle = 'rgba(255, 225, 142, 0.85)';
+    for (const [x, y, r] of [[76, 100, 15], [566, 114, 12], [556, 548, 10], [86, 544, 9]]) {
+      g.beginPath();
+      g.moveTo(x, y - r);
+      g.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y);
+      g.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r);
+      g.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y);
+      g.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r);
+      g.fill();
+    }
+    this._springFu = c;
+    return c;
+  }
+
   _drawSpring(ctx, dt, W, H) {
     const time = this.elapsed;
-    // 春节场景先绘制烟花，再叠加灯笼、福字与金箔花瓣。
-    this._drawFireworks(ctx, dt, W, H);
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
+    const minDim = Math.min(W, H);
 
-    // 淡淡的背景「福」字
+    // 春节：墨蓝夜色里的上元灯会。暖红光晕只作点缀，不再是整屏大红底。
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const ember = ctx.createRadialGradient(W * 0.5, H * 0.42, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.58);
+    ember.addColorStop(0, 'rgba(255, 168, 84, 0.2)');
+    ember.addColorStop(0.42, 'rgba(240, 67, 55, 0.085)');
+    ember.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = ember;
+    ctx.fillRect(0, 0, W, H);
+    // 几缕若隐若现的金色云纹流线
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) {
+      const baseY = H * (0.55 + k * 0.075);
+      ctx.strokeStyle = `rgba(255, 204, 122, ${0.085 - k * 0.018})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let x = -40; x <= W + 40; x += 24) {
+        const y = baseY + Math.sin(x * 0.006 + time * 0.16 + k * 1.8) * (minDim * 0.035) + Math.sin(x * 0.013 - time * 0.11 + k) * 8;
+        if (x === -40) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    this._drawFireworks(ctx, dt, W, H);
+
+    // 漂浮在夜色里的金色小「福」字
     for (const glyph of this.glyphs) {
       const x = glyph.x * W + Math.sin(time * glyph.speed * 1.8 + glyph.phase) * 12;
       const y = glyph.y * H + Math.sin(time * glyph.speed * 2.6 + glyph.phase) * 16;
@@ -1017,26 +1147,30 @@ export class FestivalFX {
       ctx.font = `700 ${glyph.size}px "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "Noto Serif SC", serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = `rgba(255, 209, 106, ${glyph.alpha * (0.8 + 0.2 * Math.sin(time * 0.7 + glyph.phase))})`;
-      ctx.shadowColor = 'rgba(255, 160, 70, 0.8)';
-      ctx.shadowBlur = 18;
+      ctx.fillStyle = `rgba(255, 211, 126, ${glyph.alpha * (0.82 + 0.18 * Math.sin(time * 0.75 + glyph.phase))})`;
+      ctx.shadowColor = 'rgba(255, 145, 62, 0.85)';
+      ctx.shadowBlur = 20;
       ctx.fillText('福', x, y);
       ctx.restore();
     }
 
-    // 灯笼（桌面端显示，移动端让位给内容）
-    if (W >= 760) {
-      const scale = clamp(W / 1440, 0.76, 1.08);
-      const swayA = Math.sin(time * 0.72 + 0.3) * 0.035;
-      const swayB = Math.sin(time * 0.64 + 1.8) * 0.035;
-      const leftX = Math.max(43 * scale + 7, W * 0.038);
-      const rightX = W - Math.max(43 * scale + 7, W * 0.038);
-      this._drawLantern(ctx, leftX, Math.max(58, H * 0.07), scale, swayA, 1);
-      this._drawLantern(ctx, rightX, Math.max(58, H * 0.07), scale * 0.94, swayB, -1);
+    // 三盏宫灯组成上元灯会的主视觉：中央一盏最大，两侧略低略小，在夜风里轻轻摆动。
+    const swayMain = Math.sin(time * 0.58 + 0.4) * 0.028;
+    const swayLeft = Math.sin(time * 0.67 + 2.1) * 0.035;
+    const swayRight = Math.sin(time * 0.62 + 4.0) * 0.034;
+    if (this.mobile) {
+      const cx = W * 0.5;
+      this._drawLantern(ctx, cx - W * 0.205, H * 0.245, 0.66, swayLeft, 1);
+      this._drawLantern(ctx, cx + W * 0.205, H * 0.255, 0.64, swayRight, -1);
+      this._drawLantern(ctx, cx, H * 0.185, 1.08, swayMain, 1);
+    } else {
+      const cx = W * 0.5;
+      const scale = clamp(W / 1440, 0.8, 1.16);
+      this._drawLantern(ctx, cx - minDim * 0.205, H * 0.165, scale * 0.92, swayLeft, 1);
+      this._drawLantern(ctx, cx + minDim * 0.205, H * 0.175, scale * 0.9, swayRight, -1);
+      this._drawLantern(ctx, cx, H * 0.07, scale * 1.56, swayMain, 1);
     }
-
-    // 不再绘制快速飘落的金叶/纸屑；保留灯笼与悬浮福字，避免画面杂乱。
-    ctx.restore();
+    this._drawGlints(ctx, W, H, 0.9);
   }
 
   _drawLantern(ctx, cx, startY, scale, sway, direction) {
@@ -1157,11 +1291,11 @@ export class FestivalFX {
     this._drawStars(ctx, W, H, 1);
     const time = this.elapsed;
     const mobile = this.mobile;
-    const rate = this.reduced ? 1.6 : mobile ? 4.6 : 8.5;
+    const rate = this.reduced ? 0.6 : mobile ? 1.6 : 3.0;
     this.meteorSpawn += dt * rate;
     while (this.meteorSpawn >= 1) {
       this.meteorSpawn -= 1;
-      if (this.meteors.length < (mobile ? 42 : 90)) this._spawnMeteor(W, H);
+      if (this.meteors.length < (mobile ? 18 : 34)) this._spawnMeteor(W, H);
     }
 
     ctx.save();

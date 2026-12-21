@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="description" content="星驰银河：19 款新能源车标、圣诞 / 新年 / 春节 / 流星雨 / 生日 / 提车 / 纪念日 / 万圣节 / 求婚九种场景，各有专属 3D 粒子造型、配色、特效与音乐，可自定义主副标题和字号。纯静态，一键部署到 GitHub Pages。" />
+  <meta name="description" content="星驰银河：19 款新能源车标、圣诞 / 新年 / 春节 / 流星雨 / 生日 / 提车 / 纪念日 / 万圣节 / 求婚九种场景，各有专属 3D 粒子造型、配色、特效与音乐，可自定义主标题和字号。纯静态，一键部署到 GitHub Pages。" />
   <meta name="author" content="二次开发：抖音 @克比克；原作者：Vvxxx1223" />
   <title>星驰银河</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090810'/%3E%3Cpath d='M32 9l6.7 16.3L55 32l-16.3 6.7L32 55l-6.7-16.3L9 32l16.3-6.7z' fill='%23f6d48a'/%3E%3Ccircle cx='32' cy='32' r='3.4' fill='%23fff'/%3E%3C/svg%3E" />
@@ -70,7 +70,7 @@
   <div class="top-quick">
     <div class="hero-meta-row">
       <p class="hero-meta"><span id="atmosphere-chip">冬夜星河 · 愿你被温柔环绕</span></p>
-      <button id="btn-copy-edit" class="hero-edit-btn" type="button" title="自定义主标题、第二行文案与标题字号" aria-label="自定义主标题、第二行文案与字号">
+      <button id="btn-copy-edit" class="hero-edit-btn" type="button" title="自定义主标题与标题字号" aria-label="自定义主标题与字号">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.3-1 10.2-10.2a2.1 2.1 0 0 0-3-3L5.3 16 4 20z"/><path d="M13.5 7.8l3 3"/></svg>
         <span>Aa 文案</span>
       </button>
@@ -79,7 +79,6 @@
 
   <section class="hero-copy" aria-label="当前场景与主文案">
     <h1 id="greeting" class="greeting" title="点击修改主标题（Enter 确认）" aria-label="主标题，点击可修改">Merry Christmas</h1>
-    <p id="hero-subtitle" class="hero-subtitle" title="点击修改第二行文案（名字、车型、日期等）" aria-label="第二行文案，点击可修改"></p>
   </section>
 
   <div id="hint" class="hint">拖拽旋转 · 滚轮缩放 · 点击撒星光 · 底部切换场景与车标</div>
@@ -142,7 +141,7 @@
       <section class="settings-group">
         <div class="group-title"><span>CONTENT</span>内容与画面</div>
         <div class="setting-grid">
-          <button id="btn-copy-edit-settings" class="setting-btn setting-btn-wide" type="button" title="自定义主标题、第二行名字/车型文案与字号">
+          <button id="btn-copy-edit-settings" class="setting-btn setting-btn-wide" type="button" title="自定义主标题与标题字号">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M8.5 20h7"/><path d="M4.5 9.5h3M16.5 15.5h3"/></svg>
             <span>编辑主文案 / 字号</span>
           </button>
@@ -168,6 +167,24 @@
         <div id="christmas-palette-options" class="palette-row" role="group" aria-label="圣诞星河配色"></div>
       </section>
 
+      <section id="newyear-section" class="settings-group hidden">
+        <div class="group-title"><span>NEW YEAR</span>新年倒计时</div>
+        <label class="birthday-age-row newyear-target-row" for="input-newyear-target">
+          <span>预设倒计时时间</span>
+          <input id="input-newyear-target" class="newyear-target-input" type="datetime-local" step="1" aria-label="新年倒计时目标时间" />
+        </label>
+        <p class="setting-note">到点后：时分秒倒计时 → 新年份 → HAPPY NEW YEAR；未到点时会循环预览这三段。</p>
+      </section>
+
+      <section id="birthday-section" class="settings-group hidden">
+        <div class="group-title"><span>BIRTHDAY</span>生日蛋糕</div>
+        <label class="birthday-age-row" for="input-birthday-age">
+          <span>蛋糕上的年龄</span>
+          <input id="input-birthday-age" class="birthday-age-input" type="number" min="1" max="120" step="1" value="18" inputmode="numeric" aria-label="生日年龄" />
+        </label>
+        <p class="setting-note">输入 1–120 的年龄，数字会做成蛋糕顶部的糖牌。</p>
+      </section>
+
       <section class="settings-group settings-status">
         <div id="status" class="status">正在点亮星河…</div>
       </section>
@@ -184,18 +201,14 @@
         <strong id="copy-modal-title">自定义主文案</strong>
         <button id="btn-copy-close" class="cam-close" aria-label="关闭文案编辑">×</button>
       </div>
-      <p class="photo-modal-tip">顶部大字是第一行；第二行可填写名字、车型、日期等。文案与字号会按场景分别保存。当前场景：<strong id="copy-modal-scene">圣诞</strong></p>
+      <p class="photo-modal-tip">顶部大字为主标题，文案与字号按场景分别保存。当前场景：<strong id="copy-modal-scene">圣诞</strong></p>
+      <label class="copy-toggle" for="input-hero-title-visible">
+        <input id="input-hero-title-visible" type="checkbox" checked />
+        <span>显示主标题（取消勾选可只保留画面）</span>
+      </label>
       <label class="blessing-field">
         <span>第一行 · 主标题</span>
         <input id="input-hero-title" class="blessing-input" type="text" maxlength="40" placeholder="例如：Marry Me / Happy Birthday" />
-      </label>
-      <label class="copy-toggle" for="input-hero-subtitle-enabled">
-        <input id="input-hero-subtitle-enabled" type="checkbox" checked />
-        <span>显示第二行文字（名字、车型、日期等）</span>
-      </label>
-      <label class="blessing-field">
-        <span>第二行 · 副标题（名字、车型、日期等）</span>
-        <input id="input-hero-subtitle" class="blessing-input" type="text" maxlength="60" placeholder="例如：To: 小美 · 极氪 001" />
       </label>
       <label class="blessing-field copy-size-field">
         <span>主标题字号 <strong id="copy-size-value">80px</strong></span>

@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { getNewYearTarget } from '../config/atmospheres.js';
 import { getBrand } from '../config/brands.js';
+import {
+  BRAND_MARK_PARTICLE_MAX_HEIGHT,
+  BRAND_MARK_PARTICLE_MAX_WIDTH,
+  fitBrandMark,
+} from '../config/brandMetrics.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
@@ -129,14 +134,48 @@ function fittedText(ctx, text, width, height, weight = 900, family = '"Bahnschri
   ctx.restore();
 }
 
-function drawYearCanvas() {
+function drawYearCanvas(year = getNewYearTarget(new Date()).year) {
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
   canvas.height = 560;
   const ctx = canvas.getContext('2d');
-  const year = getNewYearTarget(new Date()).year;
   fittedText(ctx, String(year), canvas.width, canvas.height);
   return { canvas, worldW: 8.0, worldH: 3.8, centerY: 5.98, thickness: 0.5, sizeBase: 0.066, sparkChance: 0.11 };
+}
+
+function drawCountdownCanvas(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1260;
+  canvas.height = 500;
+  const ctx = canvas.getContext('2d');
+  fittedText(ctx, text, canvas.width, canvas.height, 800, '"Bahnschrift", "DIN Alternate", "Arial Black", "Segoe UI", sans-serif');
+  return { canvas, worldW: 8.9, worldH: 3.45, centerY: 5.92, thickness: 0.58, sizeBase: 0.064, sparkChance: 0.12 };
+}
+
+function drawNewYearGreetingCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 640;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const family = '"Cinzel", Georgia, "Times New Roman", serif';
+  for (const [text, y, px, maxWidth] of [
+    ['HAPPY', 190, 206, 1080],
+    ['NEW YEAR', 444, 226, 1120],
+  ]) {
+    const size = 200;
+    ctx.font = `700 ${size}px ${family}`;
+    const measured = Math.max(1, ctx.measureText(text).width);
+    const scale = Math.min(px / size, maxWidth / measured);
+    ctx.save();
+    ctx.translate(canvas.width / 2, y);
+    ctx.scale(scale, scale);
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+  return { canvas, worldW: 8.7, worldH: 4.35, centerY: 5.98, thickness: 0.54, sizeBase: 0.064, sparkChance: 0.13 };
 }
 
 function drawMoonCanvas() {
@@ -293,22 +332,44 @@ function drawCarCanvas() {
 
 function drawHeartCanvas() {
   const canvas = document.createElement('canvas');
-  canvas.width = 700;
+  canvas.width = 760;
   canvas.height = 700;
   const ctx = canvas.getContext('2d');
-  ctx.strokeStyle = '#ffffff';
   ctx.fillStyle = '#ffffff';
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  heartPath(ctx, 350, 334, 196);
-  ctx.lineWidth = 44;
+  // 两个依偎的玫瑰金爱心：大爱心为实心体积，小爱心错位叠靠并留出一圈细缝，
+  // 不再是之前空心的双线轮廓。
+  heartPath(ctx, 322, 326, 205);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'destination-out';
+  heartPath(ctx, 528, 416, 128);
+  ctx.lineWidth = 30;
   ctx.stroke();
-
-  heartPath(ctx, 350, 352, 86);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  heartPath(ctx, 528, 416, 128);
   ctx.fill();
 
-  return { canvas, worldW: 6.7, worldH: 6.7, centerY: 5.82, thickness: 0.66, sizeBase: 0.066, sparkChance: 0.11 };
+  // 大爱心上的一笔缎带高光
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 15;
+  ctx.beginPath();
+  ctx.moveTo(232, 310);
+  ctx.bezierCurveTo(276, 250, 350, 244, 390, 288);
+  ctx.bezierCurveTo(420, 326, 386, 360, 350, 344);
+  ctx.bezierCurveTo(320, 330, 337, 294, 366, 302);
+  ctx.stroke();
+  ctx.globalCompositeOperation = 'source-over';
+
+  // 星芒点缀
+  for (const [x, y, r] of [[112, 152, 26], [642, 174, 22], [660, 560, 18], [96, 520, 15]]) {
+    starPath(ctx, x, y, r, r * 0.28);
+    ctx.fill();
+  }
+  return { canvas, worldW: 7.2, worldH: 6.5, centerY: 5.84, thickness: 0.8, sizeBase: 0.066, sparkChance: 0.13 };
 }
 
 function drawInfinityCanvas() {
@@ -468,17 +529,23 @@ function drawBrandMarkCanvas(brand) {
   canvas.height = 580;
   const ctx = canvas.getContext('2d');
   const [vx, vy, vw, vh] = brand.mark.viewBox;
-  // 与树顶品牌徽标同一规则：最大边统一，宽字标不会比圆形徽标显得更大。
-  const scale = 380 / Math.max(vw, vh);
-  const drawW = vw * scale;
-  const drawH = vh * scale;
+  // 与树顶徽标同一套视觉面积规则，宽字标自动放宽到上限。
+  const fitted = fitBrandMark(brand.mark.viewBox, {
+    maxWidth: BRAND_MARK_PARTICLE_MAX_WIDTH,
+    maxHeight: BRAND_MARK_PARTICLE_MAX_HEIGHT,
+  });
+  const scale = fitted.scale;
+  const drawW = fitted.width;
+  const drawH = fitted.height;
   ctx.save();
   ctx.translate((canvas.width - drawW) / 2 - vx * scale, (canvas.height - drawH) / 2 - vy * scale);
   ctx.scale(scale, scale);
-  // 有些官方横版文件把文字和图形放在同一条 path 中，按 viewBox 裁切只保留车标图形。
-  ctx.beginPath();
-  ctx.rect(vx, vy, vw, vh);
-  ctx.clip();
+  // 仅鸿蒙智行的单条 path 中混有文字，给它加一点边距裁切；其他徽标不裁切以免切出硬边。
+  if (brand.id === 'hima') {
+    ctx.beginPath();
+    ctx.rect(vx - 1.5, vy - 1.5, vw + 3, vh + 3);
+    ctx.clip();
+  }
   ctx.fillStyle = '#ffffff';
   for (const item of brand.mark.paths) {
     const path = new Path2D(item.d);
@@ -486,7 +553,7 @@ function drawBrandMarkCanvas(brand) {
     else ctx.fill(path);
   }
   ctx.restore();
-  return { canvas, worldW: 7.2, worldH: 4.6, centerY: 5.84, thickness: 0.72, sizeBase: 0.066, sparkChance: 0.11 };
+  return { canvas, worldW: 7.2, worldH: 4.6, centerY: 5.84, thickness: 0.72, sizeBase: 0.07, sparkChance: 0.2 };
 }
 
 export class SceneSculpture {
@@ -528,6 +595,14 @@ export class SceneSculpture {
     this._atmosphere = null;
     this._theme = null;
     this._mobile = false;
+    this._newYearTargetMs = null;
+    this._newYearYear = getNewYearTarget(new Date()).year;
+    this._newYearCelebrating = false;
+    this._newYearStage = 'year';
+    this._newYearStageStart = 0;
+    this._newYearLoadedStage = '';
+    this._newYearLastText = '';
+    this._newYearPulse = 0;
   }
 
   setCapture(active) {
@@ -568,11 +643,18 @@ export class SceneSculpture {
     }
     this.active = true;
     this.sceneId = atmosphere.id;
+    this.group.scale.setScalar(1);
     this._palette = theme?.palette || null;
     this.appearance = 0;
     this.group.visible = false;
     const count = mobile ? 3300 : 5800;
-    if (centerpiece === 'year') this._buildCanvasShape(drawYearCanvas(), count, (nx) => this._yearRole(nx));
+    if (centerpiece === 'year') {
+      this._newYearLoadedStage = '';
+      this._newYearLastText = '';
+      this._newYearStage = this._newYearCelebrating ? 'year' : 'countdown';
+      this._newYearStageStart = Date.now();
+      this._buildNewYearStage(true);
+    }
     else if (centerpiece === 'moon') this._buildCanvasShape(drawMoonCanvas(), count, (nx, ny) => this._moonRole(nx, ny));
     else if (centerpiece === 'cake') this._buildCanvasShape(drawCakeCanvas(), count, (nx, ny) => this._cakeRole(nx, ny));
     else if (centerpiece === 'heart') this._buildCanvasShape(drawHeartCanvas(), count, (nx, ny) => this._heartRole(nx, ny));
@@ -585,15 +667,100 @@ export class SceneSculpture {
     }
   }
 
+  setNewYearTarget({ targetMs, year } = {}) {
+    if (!Number.isFinite(targetMs)) return;
+    this._newYearTargetMs = targetMs;
+    this._newYearYear = Number.isFinite(year) ? year : new Date(targetMs).getFullYear();
+    this._newYearCelebrating = targetMs <= Date.now();
+    if (this.active && this._atmosphere?.centerpiece === 'year') {
+      this._newYearStage = this._newYearCelebrating ? 'year' : 'countdown';
+      this._newYearStageStart = Date.now();
+      this._newYearLoadedStage = '';
+      this._newYearLastText = '';
+      this._newYearPulse = 1;
+      this._buildNewYearStage(true);
+    }
+  }
+
+  _setNewYearStage(stage) {
+    this._newYearStage = stage;
+    this._newYearStageStart = Date.now();
+    this._newYearLoadedStage = '';
+    this._newYearPulse = 1;
+    this._buildNewYearStage(true);
+  }
+
+  _buildNewYearStage(force = false) {
+    if (!this.active || !this._atmosphere || this._atmosphere.centerpiece !== 'year') return;
+    const count = this._mobile ? 3300 : 5800;
+    const now = Date.now();
+    const targetMs = this._newYearTargetMs ?? getNewYearTarget(new Date()).target.getTime();
+    const remaining = Math.max(0, targetMs - now);
+    if (remaining <= 0) this._newYearCelebrating = true;
+    if (this._newYearCelebrating && this._newYearStage === 'countdown') {
+      this._newYearStage = 'year';
+      this._newYearStageStart = now;
+    }
+    if (this._newYearStage === 'countdown') {
+      const total = Math.ceil(remaining / 1000);
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const text = [h, m, s].map((n) => String(n).padStart(2, '0')).join(':');
+      if (!force && text === this._newYearLastText && this._newYearLoadedStage === 'countdown') return;
+      this._newYearLastText = text;
+      this._newYearLoadedStage = 'countdown';
+      this._buildCanvasShape(drawCountdownCanvas(text), count, (nx) => this._yearRole(nx));
+      return;
+    }
+    if (this._newYearStage === 'year') {
+      if (!force && this._newYearLoadedStage === 'year') return;
+      this._newYearLoadedStage = 'year';
+      this._buildCanvasShape(drawYearCanvas(this._newYearYear), count, (nx) => this._yearRole(nx));
+      return;
+    }
+    if (!force && this._newYearLoadedStage === 'greeting') return;
+    this._newYearLoadedStage = 'greeting';
+    this._buildCanvasShape(drawNewYearGreetingCanvas(), count, (nx) => this._yearRole(nx));
+  }
+
+  _updateNewYearStage(dt) {
+    if (!this.active || !this._atmosphere || this._atmosphere.centerpiece !== 'year') return;
+    const now = Date.now();
+    const targetMs = this._newYearTargetMs ?? getNewYearTarget(new Date()).target.getTime();
+    if (now >= targetMs) this._newYearCelebrating = true;
+    const stageAge = now - this._newYearStageStart;
+    if (this._newYearCelebrating) {
+      if (this._newYearStage === 'countdown') this._setNewYearStage('year');
+      else if (this._newYearStage === 'year' && stageAge >= 3800) this._setNewYearStage('greeting');
+      else if (this._newYearStage === 'greeting' && stageAge >= 6500) this._setNewYearStage('year');
+      return;
+    }
+    if (this._newYearStage === 'countdown') {
+      this._buildNewYearStage(false);
+      if (stageAge >= 7000) this._setNewYearStage('year');
+    } else if (this._newYearStage === 'year') {
+      if (stageAge >= 3600) this._setNewYearStage('greeting');
+    } else if (this._newYearStage === 'greeting' && stageAge >= 6200) {
+      this._setNewYearStage('countdown');
+    }
+    this._newYearPulse = Math.max(0, this._newYearPulse - dt * 2.3);
+  }
+
   _buildDelivery() {
     const count = this._mobile ? 3300 : 5800;
     const brand = getBrand(this.brandId);
     const wantsLogo = this.deliveryMode === 'logo' && brand.id !== 'none' && brand.mark;
+    this._deliveryIsLogo = Boolean(wantsLogo);
     const spec = wantsLogo ? drawBrandMarkCanvas(brand) : drawDeliveryTextCanvas(this.deliveryMode === 'logo' ? '喜提新车' : this.deliveryMode);
     this._buildCanvasShape(spec, count, (nx, ny) => this._deliveryRole(nx, ny));
   }
 
   _deliveryRole(nx, ny) {
+    if (this._deliveryIsLogo) {
+      // 品牌 LOGO 以白色星芒为主，少量香槟金与冰蓝闪点，不再染成粉紫。
+      return pickWeighted([[2, 0.62], [0, 0.2], [1, 0.14], [4, 0.04]]);
+    }
     if (ny > 0.72) return pickWeighted([[0, 0.38], [4, 0.28], [3, 0.2], [2, 0.14]]);
     return pickWeighted([[2, 0.28], [0, 0.25], [1, 0.21], [4, 0.16], [3, 0.1]]);
   }
@@ -817,6 +984,8 @@ export class SceneSculpture {
       snap = false,
     } = options;
 
+    if (this.active && this._atmosphere?.centerpiece === 'year') this._updateNewYearStage(dt);
+
     let target = 0;
     if (this.active && treeVisible) {
       const reveal = smooth((introProgress - 0.24) / 0.36);
@@ -841,6 +1010,10 @@ export class SceneSculpture {
       );
       this.group.rotation.y = facing + Math.sin(elapsed * 0.3) * 0.12;
     }
+    const pulse = this._atmosphere?.centerpiece === 'year' && this._newYearPulse > 0
+      ? 1 + Math.sin(this._newYearPulse * Math.PI) * 0.055
+      : 1;
+    this.group.scale.setScalar(pulse);
   }
 
   dispose() {

@@ -1,5 +1,11 @@
 import '@fontsource/long-cang/index.css';
 import '@fontsource/great-vibes/latin-400.css';
+import '@fontsource/cinzel/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-600-italic.css';
+import '@fontsource/fredoka/latin-600.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/creepster/latin-400.css';
+import '@fontsource/playfair-display/latin-600-italic.css';
 import './style.css';
 import { Experience } from './scene/Experience.js';
 import { FestivalFX } from './scene/FestivalFX.js';
@@ -61,6 +67,7 @@ async function start() {
     onIntroComplete: () => {
       syncPlayback();
     },
+    onNewYearStageChange: (stage) => controls?.setNewYearCenterStage?.(stage),
     onCanvasTap: () => {
       landscape?.toggleControls();
       controls?.flashFullscreenExit();
