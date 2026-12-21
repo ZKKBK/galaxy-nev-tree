@@ -137,7 +137,7 @@ export async function renderTreeSharePoster({
   ctx.textAlign = 'center';
   ctx.fillStyle = accent;
   ctx.font = '600 21px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('✦  GALAXY DRIVE · 星驰星河  ✦', W / 2, cardY + 44);
+  ctx.fillText('✦  星驰银河  ✦', W / 2, cardY + 44);
 
   ctx.save();
   ctx.shadowColor = accent;
