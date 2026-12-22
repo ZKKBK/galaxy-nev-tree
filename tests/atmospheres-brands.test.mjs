@@ -74,7 +74,7 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
   assert.equal(ATMOSPHERES.anniversary.centerpiece, 'heartBalloons');
   assert.equal(ATMOSPHERES.proposal.centerpiece, 'ring');
   assert.equal(ATMOSPHERES.proposal.noGalaxy, true);
-  assert.equal(ATMOSPHERES.newyear.hideGreeting, true);
+  assert.equal(ATMOSPHERES.newyear.greetingFont, 'hello');
   assert.equal(ATMOSPHERES.meteor.hideGreeting, true);
   assert.equal(ATMOSPHERES.delivery.hideGreeting, true);
   assert.equal(ATMOSPHERES.proposal.fx, 'petals');

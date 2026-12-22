@@ -1,3 +1,12 @@
+/* 苹果 hello 手写风格字体（Macintosh Skeletal Filled，个人非商用许可；保留拉丁字符）。 */
+@font-face {
+  font-family: "Hello Script";
+  src: url("./assets/fonts/MacintoshSkeletalFilled.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --view-w: 1vw;
@@ -3780,6 +3789,15 @@ body[data-greeting-font="script"] .greeting {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: 0.005em;
+}
+
+body[data-greeting-font="hello"] .greeting {
+  font-family: "Hello Script", "Snell Roundhand", "Apple Chancery", "Great Vibes", cursive;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  font-feature-settings: "calt" 1, "liga" 1;
+  font-variant-ligatures: common-ligatures contextual;
 }
 
 body[data-greeting-font="festive"] .greeting {

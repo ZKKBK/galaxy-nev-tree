@@ -162,7 +162,6 @@ export const ATMOSPHERES = {
     fx: 'fireworks',
     snow: 0,
     greeting: 'Happy New Year',
-    hideGreeting: true,
     subtitle: 'To: 新的一年 · 万象更新',
     showSubtitle: true,
     centerpiece: 'year',
@@ -429,7 +428,7 @@ Object.assign(ATMOSPHERES, FESTIVAL_ATMOSPHERES);
 // 主场景各自使用不同的标题字体；节气与节日由各自配置指定。
 const MAIN_GREETING_FONTS = {
   christmas: 'script',
-  newyear: 'festive',
+  newyear: 'hello',
   spring: 'cn',
   meteor: 'serif',
   birthday: 'script',

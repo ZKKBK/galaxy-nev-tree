@@ -21,7 +21,7 @@ test('only default titles are hidden in scenes that reserve the center for image
   } } } };
   t.after(() => { delete globalThis.document; });
   const controls = Object.create(Controls.prototype);
-  for (const id of ['newyear', 'meteor', 'delivery', 'christmas']) {
+  for (const id of ['meteor', 'delivery', 'christmas']) {
     controls.atmosphereId = id;
     controls.savedGreeting = ATMOSPHERES[id].greeting;
     controls._syncDefaultTitle();
@@ -30,6 +30,10 @@ test('only default titles are hidden in scenes that reserve the center for image
     controls._syncDefaultTitle();
     assert.equal(hidden, false);
   }
+  controls.atmosphereId = 'newyear';
+  controls.savedGreeting = ATMOSPHERES.newyear.greeting;
+  controls._syncDefaultTitle();
+  assert.equal(hidden, false);
 });
 
 test('automatic title size follows rotation without changing a manual preference', t => {
