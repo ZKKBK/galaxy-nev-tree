@@ -7,7 +7,6 @@ import {
 } from '../config/atmospheres.js';
 import { BRANDS, BRAND_NONE, BRAND_ORDER, brandMarkSvg, getBrand } from '../config/brands.js';
 import { ATMOSPHERE_THEME_ORDER, THEME_ORDER, THEMES } from '../config/themes.js';
-import { SOLAR_TERMS_BY_SEASON } from '../config/solarTerms.js';
 import { FESTIVALS } from '../config/festivals.js';
 import { CLOUD_SHARE_ENABLED } from '../config/supabase.js';
 import { normalizeImageFile } from '../storage/PhotoStore.js';
@@ -80,6 +79,10 @@ export class Controls {
     this.brandId = sharedTree
       ? (BRANDS[sharedTree.brandId] ? sharedTree.brandId : 'none')
       : this._loadBrand();
+    if (!sharedTree && this.atmosphereId === 'delivery' && this.brandId === 'none') {
+      this.brandId = 'zeekr';
+      try { localStorage.setItem(BRAND_STORAGE_KEY, 'zeekr'); } catch { /* 忽略本地存储异常 */ }
+    }
 
     this.greetingEl = document.getElementById('greeting');
     this.heroSubtitle = document.getElementById('hero-subtitle');
@@ -100,8 +103,13 @@ export class Controls {
     this.brandGroup = document.getElementById('brand-group');
     this.brandPrev = document.getElementById('brand-prev');
     this.brandNext = document.getElementById('brand-next');
-    this.selectBrand = document.getElementById('select-brand');
-    this.brandSelectMark = document.getElementById('brand-select-mark');
+    this.brandPicker = document.getElementById('brand-picker');
+    this.brandPickerTrigger = document.getElementById('btn-brand-picker');
+    this.brandPickerMenu = document.getElementById('brand-picker-menu');
+    this.brandPickerMark = document.getElementById('brand-picker-mark');
+    this.brandPickerName = document.getElementById('brand-picker-name');
+    this.brandPickerList = document.getElementById('brand-picker-list');
+    this.brandPickerButtons = new Map();
     this.btnSolarTerms = document.getElementById('btn-solar-terms');
     this.solarWatermark = document.getElementById('solar-watermark');
     this.solarModal = document.getElementById('solar-modal');
@@ -226,7 +234,7 @@ export class Controls {
     this._initGreeting();
     this._initAtmosphereTabs();
     this._initBrandTiles();
-    this._initBrandSelect();
+    this._initBrandPicker();
     this._initThemeSwatches();
     this._initDeliveryLogoButtons();
     this._initSolarTerms();
@@ -234,6 +242,7 @@ export class Controls {
     this._initHintText();
     this._initDeckMetrics();
     this._bindEvents();
+    this._initSettingsAccordion();
     if (this.settingsPanel) {
       this.settingsPanel.inert = true;
       this.settingsPanel.setAttribute('aria-hidden', 'true');
@@ -817,7 +826,7 @@ export class Controls {
       btn.setAttribute('aria-label', `切换到${atmosphere.fullName}`);
       btn.innerHTML =
         `<span class="atmo-icon" aria-hidden="true">${ATMOSPHERE_ICONS[id] || ''}</span>` +
-        `<span class="atmo-text"><strong>${atmosphere.name}</strong><small>${atmosphere.en.split(' ')[0]}</small></span>`;
+        `<span class="atmo-text"><strong>${atmosphere.name}</strong></span>`;
       btn.addEventListener('click', () => this.switchAtmosphere(id));
       this.atmosphereGroup.appendChild(btn);
       this.atmosphereButtons.set(id, btn);
@@ -865,6 +874,37 @@ export class Controls {
     });
   }
 
+  _initSettingsAccordion() {
+    const groups = [...document.querySelectorAll('#settings-panel .settings-group.settings-accordion')];
+    groups.forEach((section, index) => {
+      const title = section.querySelector('.group-title');
+      if (!title) return;
+      title.setAttribute('role', 'button');
+      title.setAttribute('tabindex', '0');
+      title.setAttribute('aria-expanded', String(index === 0));
+      section.classList.toggle('is-open', index === 0);
+      const toggle = () => {
+        const willOpen = !section.classList.contains('is-open');
+        groups.forEach((other) => {
+          other.classList.remove('is-open');
+          const otherTitle = other.querySelector('.group-title');
+          if (otherTitle) otherTitle.setAttribute('aria-expanded', 'false');
+        });
+        if (willOpen) {
+          section.classList.add('is-open');
+          title.setAttribute('aria-expanded', 'true');
+        }
+      };
+      title.addEventListener('click', toggle);
+      title.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggle();
+        }
+      });
+    });
+  }
+
   _initThemeSwatches() {
     if (!this.themeGroup) return;
     this.themeGroup.innerHTML = '';
@@ -895,19 +935,40 @@ export class Controls {
     return 'mark';
   }
 
-  _initBrandSelect() {
-    if (!this.selectBrand || !this.brandSelectMark) return;
+  _initBrandPicker() {
+    if (!this.brandPickerList) return;
+    this.brandPickerList.innerHTML = '';
     const order = ['none', ...BRAND_ORDER];
-    this.selectBrand.innerHTML = order
-      .map((id) => {
-        const brand = id === 'none' ? BRAND_NONE : getBrand(id);
-        const label = id === 'none' ? '无车标' : `${brand.name}${brand.nameEn ? ` · ${brand.nameEn}` : ''}`;
-        return `<option value="${id}">${label}</option>`;
-      })
-      .join('');
-    this.selectBrand.value = this.brandId;
-    this.brandSelectMark.innerHTML = brandMarkSvg(getBrand(this.brandId), 'brand-mark');
-    this.selectBrand.addEventListener('change', () => this.switchBrand(this.selectBrand.value));
+    for (const id of order) {
+      const brand = id === 'none' ? BRAND_NONE : getBrand(id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'brand-picker-item';
+      btn.dataset.brandId = id;
+      btn.innerHTML = `${brandMarkSvg(brand, 'brand-mark')}<span>${id === 'none' ? '无车标' : brand.name}</span>`;
+      btn.addEventListener('click', () => {
+        this.switchBrand(id);
+        this.closeBrandPicker();
+      });
+      this.brandPickerList.appendChild(btn);
+      this.brandPickerButtons.set(id, btn);
+    }
+  }
+
+  openBrandPicker() {
+    this.brandPickerMenu?.classList.remove('hidden');
+    this.brandPickerTrigger?.setAttribute('aria-expanded', 'true');
+  }
+
+  closeBrandPicker() {
+    this.brandPickerMenu?.classList.add('hidden');
+    this.brandPickerTrigger?.setAttribute('aria-expanded', 'false');
+  }
+
+  toggleBrandPicker() {
+    if (!this.brandPickerMenu) return;
+    if (this.brandPickerMenu.classList.contains('hidden')) this.openBrandPicker();
+    else this.closeBrandPicker();
   }
 
   _initSolarTerms() {
@@ -916,7 +977,7 @@ export class Controls {
     const festivalSection = document.createElement('section');
     festivalSection.className = 'solar-season';
     const festivalHeading = document.createElement('h3');
-    festivalHeading.innerHTML = '<span class="solar-season-mark">节</span><span>更多节日 · 情人节 / 七夕 / 元宵 / 中秋…</span>';
+    festivalHeading.innerHTML = '<span class="solar-season-mark">节</span><span>节日场景</span>';
     festivalSection.appendChild(festivalHeading);
     const festivalGrid = document.createElement('div');
     festivalGrid.className = 'solar-grid';
@@ -938,33 +999,6 @@ export class Controls {
     }
     festivalSection.appendChild(festivalGrid);
     this.solarBody.appendChild(festivalSection);
-    for (const season of SOLAR_TERMS_BY_SEASON) {
-      const section = document.createElement('section');
-      section.className = 'solar-season';
-      const heading = document.createElement('h3');
-      heading.innerHTML = `<span class="solar-season-mark">${season.title}</span><span>${season.label}</span>`;
-      section.appendChild(heading);
-      const grid = document.createElement('div');
-      grid.className = 'solar-grid';
-      for (const term of season.terms) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'solar-term-btn';
-        btn.dataset.termId = term.id;
-        btn.title = `${term.name} · ${term.subtitle}`;
-        btn.setAttribute('aria-label', `切换到${term.name}节气`);
-        btn.setAttribute('aria-pressed', 'false');
-        btn.innerHTML = `<strong>${term.name}</strong><small>${term.greeting}</small>`;
-        btn.addEventListener('click', () => {
-          this.closeSolarModal();
-          this.switchAtmosphere(term.id);
-        });
-        grid.appendChild(btn);
-        this.solarButtons.set(term.id, btn);
-      }
-      section.appendChild(grid);
-      this.solarBody.appendChild(section);
-    }
   }
 
   openSolarModal() {
@@ -1211,6 +1245,7 @@ export class Controls {
     document.body.dataset.atmosphere = atmosphere.id;
     document.body.dataset.greetingFont = atmosphere.greetingFont || 'script';
     document.body.classList.toggle('solar-mode', Boolean(atmosphere.solar));
+    document.body.classList.toggle('hide-greeting', Boolean(atmosphere.hideGreeting));
     if (atmosphere.solar) document.body.dataset.season = atmosphere.season;
     else delete document.body.dataset.season;
     if (this.solarWatermark) this.solarWatermark.textContent = atmosphere.solar ? (atmosphere.solarTerm || atmosphere.name) : '';
@@ -1233,8 +1268,14 @@ export class Controls {
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
     }
-    if (this.selectBrand) this.selectBrand.value = this.brandId;
-    if (this.brandSelectMark) this.brandSelectMark.innerHTML = brandMarkSvg(getBrand(this.brandId), 'brand-mark');
+    const activeBrand = getBrand(this.brandId);
+    if (this.brandPickerMark) this.brandPickerMark.innerHTML = brandMarkSvg(activeBrand, 'brand-mark');
+    if (this.brandPickerName) this.brandPickerName.textContent = this.brandId === 'none' ? '无车标' : activeBrand.name;
+    for (const [id, btn] of this.brandPickerButtons) {
+      const active = id === this.brandId;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
     this._revealActiveBrand();
     requestAnimationFrame(() => this._updateBrandArrows());
   }
@@ -1252,7 +1293,18 @@ export class Controls {
     } catch {
       // 忽略本地存储异常
     }
+    // 提车默认显示车型 Logo，而不是通用汽车图形。
+    if (atmosphereId === 'delivery' && this.brandId === 'none') {
+      this.brandId = 'zeekr';
+      try {
+        localStorage.setItem(BRAND_STORAGE_KEY, 'zeekr');
+      } catch {
+        // 忽略本地存储异常
+      }
+      this.experience.setBrand('zeekr');
+    }
     this.experience.setAtmosphere(atmosphereId);
+    this.syncBrandUI();
     const savedTheme = this._loadTheme(atmosphereId);
     const defaultTheme = getAtmosphere(atmosphereId).themeId;
     if (savedTheme && savedTheme !== defaultTheme) this.experience.setTheme(savedTheme);
@@ -1304,8 +1356,9 @@ export class Controls {
         this.experience.triggerSparkAtNDC?.(0, 0.78);
       }
       this.sound?.playSfx?.('theme');
-      this._showToast(logoCenterpiece ? `已切换「${brand.name}」图形车标` : `已点亮「${brand.name} ${brand.nameEn}」车标`, 2600);
+      this._showToast(logoCenterpiece ? `已切换「${brand.name}」图形车标` : `已点亮「${brand.name}」车标`, 2600);
     }
+    this.closeBrandPicker();
   }
 
   syncRotateUI() {
@@ -1767,6 +1820,10 @@ export class Controls {
         this.setSettingsOpen(false);
         return;
       }
+      if (this.brandPickerMenu && !this.brandPickerMenu.classList.contains('hidden')) {
+        this.closeBrandPicker();
+        return;
+      }
       if (this.solarModal && !this.solarModal.classList.contains('hidden')) {
         this.closeSolarModal();
         return;
@@ -1940,7 +1997,6 @@ export class Controls {
       }
       this.closeBlessingModal();
       if (this.experience.mode !== 'TREE') this.experience.setMode('TREE');
-      if (this.experience.introCompleted) this.playIntroPoetry();
     });
     this.btnPhotoClose?.addEventListener('click', () => this.closePhotoModal());
     this.photoModal?.addEventListener('click', (e) => {
@@ -2009,6 +2065,11 @@ export class Controls {
       this.setSettingsOpen(false);
     });
 
+    this.brandPickerTrigger?.addEventListener('click', () => this.toggleBrandPicker());
+    document.addEventListener('pointerdown', (event) => {
+      if (!this.brandPicker) return;
+      if (!this.brandPicker.contains(event.target)) this.closeBrandPicker();
+    });
     this.btnSolarTerms?.addEventListener('click', () => this.openSolarModal());
     this.btnSolarClose?.addEventListener('click', () => this.closeSolarModal());
     this.solarModal?.addEventListener('click', (event) => {

@@ -62,7 +62,7 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
     assert.ok(effects.has(effect), `missing effect ${effect}`);
   }
   assert.equal(ATMOSPHERES.christmas.centerpiece, 'tree');
-  assert.equal(ATMOSPHERES.spring.centerpiece, 'fu');
+  assert.equal(ATMOSPHERES.spring.centerpiece, 'fireworks');
   assert.equal(ATMOSPHERES.delivery.fx, 'partyRibbons');
   assert.equal(ATMOSPHERES.newyear.centerpiece, 'year');
   assert.equal(ATMOSPHERES.meteor.centerpiece, 'moon');
@@ -71,8 +71,12 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
   assert.equal(ATMOSPHERES.spring.shootingStars, false);
   assert.equal(ATMOSPHERES.delivery.shootingStars, false);
   assert.equal(ATMOSPHERES.birthday.shootingStars, false);
-  assert.equal(ATMOSPHERES.anniversary.centerpiece, 'heart');
-  assert.equal(ATMOSPHERES.proposal.centerpiece, 'infinity');
+  assert.equal(ATMOSPHERES.anniversary.centerpiece, 'heartBalloons');
+  assert.equal(ATMOSPHERES.proposal.centerpiece, 'ring');
+  assert.equal(ATMOSPHERES.proposal.noGalaxy, true);
+  assert.equal(ATMOSPHERES.newyear.hideGreeting, true);
+  assert.equal(ATMOSPHERES.meteor.hideGreeting, true);
+  assert.equal(ATMOSPHERES.delivery.hideGreeting, true);
   assert.equal(ATMOSPHERES.proposal.fx, 'petals');
   assert.equal(ATMOSPHERES.christmas.snow, 1);
   assert.equal(ATMOSPHERES.newyear.snow, 0);
@@ -108,7 +112,7 @@ test('spring festival and meteor shower chips follow the calendar', () => {
   assert.equal(spring.year, 2027);
   assert.equal(spring.label, '丁未羊年');
   assert.equal(spring.active, false);
-  assert.match(formatAtmosphereChip('spring', winter), /2027 丁未羊年 · 新春纳福/);
+  assert.match(formatAtmosphereChip('spring', winter), /2027 丁未羊年 · 新春大吉/);
 
   const during = new Date(2027, 1, 8, 12, 0, 0);
   assert.equal(getSpringFestival(during).active, true);

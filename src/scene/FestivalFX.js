@@ -57,6 +57,9 @@ export class FestivalFX {
     this.ribbons = [];
     this.seasonParticles = [];
     this.season = null;
+    this.noStars = false;
+    this.newyearShowTime = 0;
+    this.newyearWasFireworks = false;
 
     this._onResize = () => this.resize();
     this._onVisibility = () => {
@@ -100,6 +103,9 @@ export class FestivalFX {
     this.atmosphereId = atmosphere.id;
     this.effect = atmosphere.fx;
     this.season = atmosphere.season || null;
+    this.noStars = Boolean(atmosphere.noGalaxy || atmosphere.solar);
+    this.newyearShowTime = 0;
+    this.newyearWasFireworks = false;
     this.colors = colors && colors.length ? colors : atmosphere.fxColors;
     this.rgbColors = this.colors.map(hexToRgb);
     this.motes = [];
@@ -122,8 +128,7 @@ export class FestivalFX {
     this.elapsed = 0;
     this._seed();
     this._layoutStatic();
-    if ((this.effect === 'fireworks' || this.effect === 'lanterns') && this.width > 10 && this.height > 10) {
-      // 切换到的瞬间先放两枚，让新年与春节的烟花立刻有回应。
+    if (this.atmosphereId !== 'newyear' && (this.effect === 'fireworks' || this.effect === 'lanterns') && this.width > 10 && this.height > 10) {
       this._spawnRocket(this.width, this.height);
       this._spawnRocket(this.width, this.height, 0.18);
     }
@@ -354,7 +359,7 @@ export class FestivalFX {
   }
 
   _drawStars(ctx, W, H, strength = 1) {
-    if (!this.stars.length) return;
+    if (this.noStars || !this.stars.length) return;
     const time = this.elapsed;
     ctx.save();
     for (const star of this.stars) {
@@ -521,7 +526,7 @@ export class FestivalFX {
   }
 
   _drawGlints(ctx, W, H, strength = 1) {
-    if (!this.glints.length) return;
+    if (this.noStars || !this.glints.length) return;
     const minDim = Math.min(W, H);
     const time = this.elapsed;
     ctx.save();
@@ -878,21 +883,6 @@ export class FestivalFX {
     ctx.save();
     ctx.globalCompositeOperation = 'source-over';
 
-    // 淡淡的背景「福」字
-    for (const glyph of this.glyphs) {
-      const x = glyph.x * W + Math.sin(time * glyph.speed * 1.8 + glyph.phase) * 12;
-      const y = glyph.y * H + Math.sin(time * glyph.speed * 2.6 + glyph.phase) * 16;
-      ctx.save();
-      ctx.font = `700 ${glyph.size}px "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "Noto Serif SC", serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = `rgba(255, 209, 106, ${glyph.alpha * (0.8 + 0.2 * Math.sin(time * 0.7 + glyph.phase))})`;
-      ctx.shadowColor = 'rgba(255, 160, 70, 0.8)';
-      ctx.shadowBlur = 18;
-      ctx.fillText('福', x, y);
-      ctx.restore();
-    }
-
     // 灯笼（桌面端显示，移动端让位给内容）
     if (W >= 760) {
       const scale = clamp(W / 1440, 0.76, 1.08);
@@ -982,17 +972,6 @@ export class FestivalFX {
     this._roundRect(ctx, -18 * s, bodyTop + 82 * s, 36 * s, 9 * s, 3.5 * s);
     ctx.fill();
     ctx.shadowBlur = 0;
-
-    // 福字
-    ctx.save();
-    ctx.font = `700 ${50 * s}px "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff1c0';
-    ctx.shadowColor = 'rgba(255, 226, 154, 0.95)';
-    ctx.shadowBlur = 10 * s;
-    ctx.fillText('福', 0, bodyCy + 2 * s);
-    ctx.restore();
 
     // 流苏
     ctx.strokeStyle = '#efc05e';
@@ -1127,13 +1106,31 @@ export class FestivalFX {
     const mobile = this.mobile;
     const maxRockets = mobile ? 3 : 6;
 
+    // 新年场景：10 秒倒计时 → 2.5 秒年份 → 6 秒烟花秀，循环播放。
+    let autoFireworks = true;
+    if (this.atmosphereId === 'newyear') {
+      this.newyearShowTime += dt;
+      const cycle = 18.5;
+      if (this.newyearShowTime >= cycle) this.newyearShowTime %= cycle;
+      const show = this.newyearShowTime >= 12.5;
+      if (!show && this.newyearWasFireworks) {
+        this.rockets = [];
+        this.flares = [];
+        this.sparks = [];
+      }
+      this.newyearWasFireworks = show;
+      autoFireworks = show;
+    }
+
     // 自动升空
-    this.fireworkSpawn -= dt;
-    if (this.fireworkSpawn <= 0) {
-      this.fireworkSpawn = this.reduced ? rand(2.6, 4.0) : mobile ? rand(0.95, 1.75) : rand(0.48, 0.98);
-      if (this.rockets.length < maxRockets) {
-        this._spawnRocket(W, H);
-        if (!mobile && !this.reduced && Math.random() < 0.34) this._spawnRocket(W, H, 0.12);
+    if (autoFireworks) {
+      this.fireworkSpawn -= dt;
+      if (this.fireworkSpawn <= 0) {
+        this.fireworkSpawn = this.reduced ? rand(2.6, 4.0) : mobile ? rand(0.95, 1.75) : rand(0.48, 0.98);
+        if (this.rockets.length < maxRockets) {
+          this._spawnRocket(W, H);
+          if (!mobile && !this.reduced && Math.random() < 0.34) this._spawnRocket(W, H, 0.12);
+        }
       }
     }
 

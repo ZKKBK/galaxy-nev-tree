@@ -108,9 +108,8 @@ async function start() {
     },
     onIntroReveal: () => document.body.classList.remove('intro-pending'),
     onIntroComplete: () => {
-      controls?.playIntroPoetry();
+      // 开场不再显示祝福信件/提示段，直接进入场景。
       syncPlayback();
-      // 手势资源改为点击「手势控制」时按需加载，避免车机/手机空闲时后台下载 40MB+ 资源。
     },
     onFocusChange: (photoId) => {
       controls?.syncModeUI();

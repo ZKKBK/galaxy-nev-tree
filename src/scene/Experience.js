@@ -420,7 +420,7 @@ export class Experience {
     this.showTreeSculpture = usesTree;
     this.treeParticles.setTreeShapeVisible(usesTree);
     // 节气场景不再显示星河底座与 3D 星点，改用四季天空与节气物候造型。
-    this.solarMode = Boolean(atmosphere.solar);
+    this.solarMode = Boolean(atmosphere.noGalaxy || atmosphere.solar);
     this.treeParticles.group.visible = !this.solarMode;
     this.sceneSculpture?.setScene(atmosphere, this.targetTheme, {
       mobile: this.mobile,

@@ -4,7 +4,6 @@
  * 宇宙背景渐变、地面薄雾、螺旋丝带色、以及界面祝福语与星光粒子色彩。
  */
 
-import { SOLAR_TERMS } from './solarTerms.js';
 import { FESTIVALS } from './festivals.js';
 
 export const THEMES = {
@@ -341,52 +340,6 @@ function hexTriplet(hex) {
   return [0, 2, 4].map((index) => Number.parseInt(value.slice(index, index + 2), 16));
 }
 
-/** 节气使用四季天空色调，不再复用深空星河背景；粒子调色板按季节选择。 */
-const SOLAR_SEASON_SKY = {
-  spring: {
-    skyBase: [0.028, 0.046, 0.040],
-    skyGlow: [0.100, 0.145, 0.085],
-    floorHaze: [0.075, 0.060, 0.028],
-  },
-  summer: {
-    skyBase: [0.016, 0.040, 0.052],
-    skyGlow: [0.055, 0.130, 0.160],
-    floorHaze: [0.035, 0.070, 0.045],
-  },
-  autumn: {
-    skyBase: [0.045, 0.028, 0.014],
-    skyGlow: [0.150, 0.090, 0.035],
-    floorHaze: [0.095, 0.048, 0.018],
-  },
-  winter: {
-    skyBase: [0.030, 0.044, 0.064],
-    skyGlow: [0.100, 0.145, 0.195],
-    floorHaze: [0.042, 0.058, 0.085],
-  },
-};
-
-export const SOLAR_TERM_THEMES = Object.fromEntries(
-  SOLAR_TERMS.map((term) => {
-    const base = THEMES[term.baseTheme] || THEMES.classicEmerald;
-    const rgb = hexTriplet(term.accent);
-    const sky = SOLAR_SEASON_SKY[term.season] || SOLAR_SEASON_SKY.spring;
-    return [
-      `solar_${term.id}`,
-      {
-        ...base,
-        id: `solar_${term.id}`,
-        name: `${term.name} · 节气`,
-        swatch: `linear-gradient(135deg, ${term.accent} 0%, ${base.accent} 100%)`,
-        accent: term.accent,
-        accentSoft: `rgba(${rgb.join(', ')}, 0.24)`,
-        skyBase: [...sky.skyBase],
-        skyGlow: [...sky.skyGlow],
-        floorHaze: [...sky.floorHaze],
-      },
-    ];
-  })
-);
-
 export const FESTIVAL_THEMES = Object.fromEntries(
   FESTIVALS.map((festival) => {
     const base = THEMES[festival.baseTheme] || THEMES.classicEmerald;
@@ -405,7 +358,6 @@ export const FESTIVAL_THEMES = Object.fromEntries(
   })
 );
 
-Object.assign(THEMES, SOLAR_TERM_THEMES);
 Object.assign(THEMES, FESTIVAL_THEMES);
 
 export const THEME_ORDER = ['classicEmerald', 'pinkGold', 'auroraIce', 'violetNebula'];

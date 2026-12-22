@@ -141,12 +141,12 @@ function fittedText(ctx, text, width, height, weight = 900, family = '"Bahnschri
   ctx.restore();
 }
 
-function drawYearCanvas() {
+function drawYearCanvas(label = null) {
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
   canvas.height = 560;
   const ctx = canvas.getContext('2d');
-  const year = getNewYearTarget(new Date()).year;
+  const year = label ?? getNewYearTarget(new Date()).year;
   fittedText(ctx, String(year), canvas.width, canvas.height);
   return { canvas, worldW: 8.0, worldH: 3.8, centerY: 5.98, thickness: 0.5, sizeBase: 0.066, sparkChance: 0.11 };
 }
@@ -552,7 +552,7 @@ function drawCarBadgeCanvas(ctx, size) {
 }
 
 function drawLogoCanvas(brandId, logoMode = 'mark') {
-  const brand = getBrand(brandId);
+  let brand = getBrand(brandId);
   if (logoMode === 'wordmark') {
     const canvas = document.createElement('canvas');
     canvas.width = 1200;
@@ -562,11 +562,12 @@ function drawLogoCanvas(brandId, logoMode = 'mark') {
     fittedText(ctx, wordmark || 'NEW CAR', canvas.width, canvas.height);
     return { canvas, worldW: 8.0, worldH: 3.72, centerY: 5.92, thickness: 0.55, sizeBase: 0.065, sparkChance: 0.12 };
   }
+  if (!brand || brand.id === 'none' || !brand.mark) brand = getBrand('zeekr');
   const canvas = document.createElement('canvas');
   canvas.width = 820;
   canvas.height = 820;
   const ctx = canvas.getContext('2d');
-  if (!brand || brand.id === 'none' || !brand.mark) {
+  if (!brand || !brand.mark) {
     drawCarBadgeCanvas(ctx, canvas.width);
     return { canvas, worldW: 7.0, worldH: 7.0, centerY: 5.85, thickness: 0.72, sizeBase: 0.07, sparkChance: 0.12 };
   }
@@ -659,6 +660,93 @@ function drawCarCanvas() {
 
   ctx.globalCompositeOperation = 'source-over';
   return { canvas, worldW: 8.8, worldH: 4.76, centerY: 5.42, thickness: 0.64, sizeBase: 0.064, sparkChance: 0.09 };
+}
+
+function drawRingCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 900;
+  canvas.height = 900;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // 倾斜的戒圈
+  ctx.save();
+  ctx.translate(450, 545);
+  ctx.rotate(-0.16);
+  ctx.lineWidth = 44;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 208, 250, 0, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+  // 钻石与镶爪
+  ctx.lineWidth = 30;
+  ctx.beginPath();
+  ctx.moveTo(450, 160);
+  ctx.lineTo(366, 245);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(450, 160);
+  ctx.lineTo(534, 245);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(450, 78);
+  ctx.lineTo(588, 205);
+  ctx.lineTo(520, 352);
+  ctx.lineTo(380, 352);
+  ctx.lineTo(312, 205);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.lineWidth = 9;
+  for (const [x1, y1, x2, y2] of [[450, 78, 380, 352], [450, 78, 520, 352], [312, 205, 588, 205], [380, 352, 588, 205], [520, 352, 312, 205]]) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  return { canvas, worldW: 6.6, worldH: 6.6, centerY: 5.86, thickness: 0.68, sizeBase: 0.068, sparkChance: 0.15 };
+}
+
+function drawHeartBalloonsCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 920;
+  canvas.height = 920;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineCap = 'round';
+  const balloons = [
+    { x: 460, y: 300, size: 155 },
+    { x: 250, y: 455, size: 105 },
+    { x: 670, y: 430, size: 112 },
+    { x: 500, y: 585, size: 92 },
+  ];
+  ctx.lineWidth = 9;
+  for (const balloon of balloons) {
+    const bottom = balloon.y + balloon.size * 0.85;
+    ctx.beginPath();
+    ctx.moveTo(balloon.x, bottom);
+    ctx.bezierCurveTo(balloon.x + 28, bottom + 100, balloon.x - 22, bottom + 190, balloon.x + 18, 865);
+    ctx.stroke();
+    heartPath(ctx, balloon.x, balloon.y, balloon.size);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.ellipse(balloon.x - balloon.size * 0.34, balloon.y - balloon.size * 0.35, balloon.size * 0.12, balloon.size * 0.28, -0.5, 0, TAU);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    // 小气球结
+    ctx.beginPath();
+    ctx.moveTo(balloon.x - 14, bottom);
+    ctx.lineTo(balloon.x, bottom + 28);
+    ctx.lineTo(balloon.x + 14, bottom);
+    ctx.closePath();
+    ctx.fill();
+  }
+  return { canvas, worldW: 7.1, worldH: 7.1, centerY: 5.86, thickness: 0.7, sizeBase: 0.068, sparkChance: 0.14 };
 }
 
 function drawHeartCanvas() {
@@ -761,6 +849,10 @@ export class SceneSculpture {
     this.gatherEnabled = false;
     this.gatherElapsed = 0;
     this.gatherDuration = 2.6;
+    this.yearShowRunning = false;
+    this.yearShowElapsed = 0;
+    this.yearShowLabel = '';
+    this._sceneCount = 5800;
   }
 
   setCapture(active) {
@@ -774,11 +866,13 @@ export class SceneSculpture {
       this.sceneId = 'tree';
       this.appearance = 0;
       this.gatherEnabled = false;
+      this.yearShowRunning = false;
       this.uniforms.u_gather.value = 1;
       this.group.visible = false;
       return;
     }
     this.active = true;
+    this.yearShowRunning = false;
     this.sceneId = atmosphere.id;
     this._palette = theme?.palette || null;
     this.appearance = 0;
@@ -787,11 +881,19 @@ export class SceneSculpture {
     this.uniforms.u_gather.value = this.gatherEnabled ? 0 : 1;
     this.group.visible = false;
     const count = mobile ? 3300 : 5800;
-    if (centerpiece === 'year') this._buildCanvasShape(drawYearCanvas(), count, (nx) => this._yearRole(nx));
+    this._sceneCount = count;
+    if (centerpiece === 'year') {
+      this.yearShowRunning = true;
+      this.yearShowElapsed = 0;
+      this.yearShowLabel = '10';
+      this._buildCanvasShape(drawYearCanvas('10'), count, (nx) => this._yearRole(nx));
+    }
     else if (centerpiece === 'moon') this._buildCanvasShape(drawMoonCanvas(), count, (nx, ny) => this._moonRole(nx, ny));
     else if (centerpiece === 'cake') this._buildCanvasShape(drawCakeCanvas(), count, (nx, ny) => this._cakeRole(nx, ny));
     else if (centerpiece === 'car') this._buildCanvasShape(drawCarCanvas(), count, (nx, ny) => this._carRole(nx, ny));
     else if (centerpiece === 'heart') this._buildCanvasShape(drawHeartCanvas(), count, (nx, ny) => this._heartRole(nx, ny));
+    else if (centerpiece === 'ring') this._buildCanvasShape(drawRingCanvas(), count, (nx, ny) => this._heartRole(nx, ny));
+    else if (centerpiece === 'heartBalloons') this._buildCanvasShape(drawHeartBalloonsCanvas(), count, (nx, ny) => this._heartRole(nx, ny));
     else if (centerpiece === 'infinity') this._buildCanvasShape(drawInfinityCanvas(), count, (nx, ny) => this._infinityRole(nx, ny));
     else if (centerpiece === 'fu') this._buildCanvasShape(drawFuCanvas(), count, (nx, ny) => this._fuRole(nx, ny));
     else if (centerpiece === 'logo') this._buildCanvasShape(drawLogoCanvas(brandId || 'none', logoMode), count, (nx, ny) => this._logoRole(nx, ny));
@@ -1059,6 +1161,20 @@ export class SceneSculpture {
       this.uniforms.u_gather.value = smooth(this.gatherElapsed / this.gatherDuration);
     } else {
       this.uniforms.u_gather.value = 1;
+    }
+
+    if (this.yearShowRunning) {
+      this.yearShowElapsed += Math.max(0, dt);
+      const cycle = 18.5;
+      if (this.yearShowElapsed >= cycle) this.yearShowElapsed %= cycle;
+      const label =
+        this.yearShowElapsed < 10
+          ? String(10 - Math.floor(this.yearShowElapsed))
+          : String(getNewYearTarget(new Date()).year);
+      if (label !== this.yearShowLabel) {
+        this.yearShowLabel = label;
+        this._buildCanvasShape(drawYearCanvas(label), this._sceneCount, (nx) => this._yearRole(nx));
+      }
     }
 
     const visible = this.active && this.appearance > 0.004;

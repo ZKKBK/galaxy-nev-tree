@@ -1,4 +1,3 @@
-import { SOLAR_SEASONS, SOLAR_TERMS } from './solarTerms.js';
 import { FESTIVALS } from './festivals.js';
 
 /**
@@ -97,7 +96,7 @@ export function formatAtmosphereChip(atmosphereId, now = new Date()) {
     const days = Math.round((info.start.getTime() - today.getTime()) / DAY);
     if (info.active) return `${info.year} ${info.label} · 新春大吉`;
     if (days > 0 && days <= 30) return `距 ${info.year} 春节 ${days} 天 · ${info.label}`;
-    return `${info.year} ${info.label} · 新春纳福`;
+    return `${info.year} ${info.label} · 新春大吉`;
   }
 
   if (atmosphereId === 'meteor') {
@@ -110,9 +109,6 @@ export function formatAtmosphereChip(atmosphereId, now = new Date()) {
   if (atmosphereId === 'delivery') return '新车落地 · 一路平安';
   if (atmosphereId === 'anniversary') return '岁岁年年 · 爱意如初';
   if (atmosphereId === 'proposal') return '以爱之名 · 共赴余生';
-
-  const solarTerm = SOLAR_TERMS.find((term) => term.id === atmosphereId);
-  if (solarTerm) return `${solarTerm.name} · ${solarTerm.chip}`;
 
   const festival = FESTIVALS.find((item) => item.id === atmosphereId);
   if (festival) return `${festival.name} · ${festival.chip}`;
@@ -166,10 +162,11 @@ export const ATMOSPHERES = {
     fx: 'fireworks',
     snow: 0,
     greeting: 'Happy New Year',
+    hideGreeting: true,
     subtitle: 'To: 新的一年 · 万象更新',
     showSubtitle: true,
     centerpiece: 'year',
-    eyebrow: '02 / NEW YEAR · 新年烟花',
+    eyebrow: '02 / 新年 · 新年烟花',
     fireworkText: '新年快乐',
     shareName: '新年',
     tabHint: '烟花 · 倒计时',
@@ -189,7 +186,7 @@ export const ATMOSPHERES = {
     id: 'spring',
     index: '03',
     name: '春节',
-    fullName: '春节纳福',
+    fullName: '春节',
     en: 'SPRING FESTIVAL',
     themeId: 'crimsonSpring',
     fx: 'lanterns',
@@ -197,17 +194,17 @@ export const ATMOSPHERES = {
     greeting: '新春快乐',
     subtitle: 'To: 亲爱的你 · 新春大吉',
     showSubtitle: true,
-    centerpiece: 'fu',
+    centerpiece: 'fireworks',
     shootingStars: false,
-    eyebrow: '03 / SPRING FESTIVAL · 新春纳福',
+    eyebrow: '03 / 春节 · 新春烟花',
     greetingFont: 'cn',
     fireworkText: '新春大吉',
     shareName: '新春',
-    tabHint: '灯笼 · 福满门',
+    tabHint: '灯笼 · 烟花',
     blessing: {
       to: 'TO: 新的一年',
       lines: [
-        '新春纳福，万事顺意。',
+        '新春快乐，万事顺意。',
         '愿家人闲坐，灯火可亲，',
         '岁岁常欢愉，年年皆胜意。',
         '前路皆坦途，所愿皆所得。',
@@ -226,10 +223,11 @@ export const ATMOSPHERES = {
     fx: 'meteors',
     snow: 0,
     greeting: 'Wish Upon a Star',
+    hideGreeting: true,
     subtitle: 'To: 仰望星空的你 · 心愿成真',
     showSubtitle: true,
     centerpiece: 'moon',
-    eyebrow: '04 / METEOR SHOWER · 流星许愿夜',
+    eyebrow: '04 / 流星雨 · 流星许愿夜',
     fireworkText: '心愿成真',
     shareName: '流星',
     tabHint: '流星 · 许愿夜',
@@ -286,11 +284,12 @@ export const ATMOSPHERES = {
     fx: 'partyRibbons',
     snow: 0,
     greeting: 'New Car Day',
+    hideGreeting: true,
     subtitle: '我的第一台爱车 · 提车大吉',
     showSubtitle: true,
     centerpiece: 'logo',
     shootingStars: false,
-    eyebrow: '06 / NEW CAR DAY · 提车大吉',
+    eyebrow: '06 / 提车 · 提车大吉',
     fireworkText: '提车大吉',
     shareName: '提车',
     tabHint: '车标 · 新车落地',
@@ -320,7 +319,7 @@ export const ATMOSPHERES = {
     greeting: 'Happy Anniversary',
     subtitle: '我们的故事 · 爱意如初',
     showSubtitle: true,
-    centerpiece: 'heart',
+    centerpiece: 'heartBalloons',
     eyebrow: '07 / ANNIVERSARY · 岁岁年年',
     fireworkText: '纪念日快乐',
     shareName: '纪念日',
@@ -350,7 +349,9 @@ export const ATMOSPHERES = {
     greeting: 'Marry Me',
     subtitle: 'To: 亲爱的你 · 往后余生，请多指教',
     showSubtitle: true,
-    centerpiece: 'infinity',
+    centerpiece: 'ring',
+    noGalaxy: true,
+    shootingStars: false,
     eyebrow: '08 / PROPOSAL · 求婚表白',
     fireworkText: '我愿意',
     shareName: '求婚',
@@ -369,55 +370,6 @@ export const ATMOSPHERES = {
     logoAccent: '#ffd7b0',
   },
 };
-
-const SOLAR_SEASON_BLESSINGS = {
-  spring: ['春回大地，万物向新。', '愿你心有暖阳，', '所行皆坦途，所遇皆温柔。', '四时有序，岁岁安然。'],
-  summer: ['夏日悠长，万物繁盛。', '愿你清凉自在，', '心有热望，步履从容。', '四时有序，岁岁安然。'],
-  autumn: ['秋光清浅，万物有成。', '愿你收获满满，', '眉目舒展，顺问秋安。', '四时有序，岁岁安然。'],
-  winter: ['冬藏万物，静待春来。', '愿你温暖常伴，', '灯火可亲，所念皆安。', '四时有序，岁岁安然。'],
-};
-
-const SOLAR_TERM_ATMOSPHERES = Object.fromEntries(
-  SOLAR_TERMS.map((term) => {
-    const season = SOLAR_SEASONS.find((item) => item.id === term.season) || SOLAR_SEASONS[0];
-    const lines = SOLAR_SEASON_BLESSINGS[term.season] || SOLAR_SEASON_BLESSINGS.spring;
-    return [
-      term.id,
-      {
-        id: term.id,
-        name: term.name,
-        fullName: `节气 · ${term.name}`,
-        en: 'SOLAR TERM',
-        themeId: `solar_${term.id}`,
-        fx: 'seasonal',
-        snow: 0,
-        greeting: term.greeting,
-        subtitle: `To: 四时与你 · ${term.chip}`,
-        showSubtitle: true,
-        centerpiece: 'solarTerm',
-        solarTerm: term.name,
-        season: term.season,
-        solar: true,
-        eyebrow: `24 SOLAR TERMS · ${term.name}`,
-        fireworkText: term.name,
-        shareName: term.name,
-        tabHint: term.chip,
-        chip: term.chip,
-        greetingFont: 'cn',
-        titleFactor: 0.93,
-        shootingStars: false,
-        blessing: {
-          to: 'TO: 四时与你',
-          lines: [...lines],
-        },
-        fxColors: [...season.colors],
-        logoAccent: term.accent,
-      },
-    ];
-  })
-);
-
-Object.assign(ATMOSPHERES, SOLAR_TERM_ATMOSPHERES);
 
 const FESTIVAL_GREETING_FONTS = {
   valentine: 'romantic',
@@ -480,7 +432,7 @@ const MAIN_GREETING_FONTS = {
   newyear: 'festive',
   spring: 'cn',
   meteor: 'serif',
-  birthday: 'playful',
+  birthday: 'script',
   delivery: 'modern',
   anniversary: 'romantic',
   proposal: 'script',
@@ -505,7 +457,6 @@ const THEME_TO_ATMOSPHERE = {
   deliveryDawn: 'delivery',
   anniversaryRose: 'anniversary',
   proposalVelvet: 'proposal',
-  ...Object.fromEntries(SOLAR_TERMS.map((term) => [`solar_${term.id}`, term.id])),
   ...Object.fromEntries(FESTIVALS.map((festival) => [`festival_${festival.id}`, festival.id])),
 };
 
