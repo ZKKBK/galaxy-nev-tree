@@ -54,6 +54,16 @@ const rgbTriplet = (hex) => {
   return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
 };
 
+export function sceneTabTarget(index, columns, key) {
+  const count = ATMOSPHERE_ORDER.length;
+  if (index < 0 || index >= count) return null;
+  if (key === 'Home') return ATMOSPHERE_ORDER[0];
+  if (key === 'End') return ATMOSPHERE_ORDER[count - 1];
+  const jump = columns < count ? columns : 1;
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -jump, ArrowDown: jump }[key];
+  return typeof step === 'number' ? ATMOSPHERE_ORDER[(index + step + count) % count] : null;
+}
+
 export class Controls {
   constructor({
     experience,
@@ -213,7 +223,6 @@ export class Controls {
     this.editingSubtitle = false;
 
     this.blessing = sharedTree ? sharedTree.blessing : this._loadBlessing(this.atmosphereId);
-    this._preloadBlessingFonts(this.blessing);
     this.savedGreeting =
       (sharedTree ? sharedTree.greeting : this._loadGreeting(this.atmosphereId)) ||
       this._defaultGreeting();
@@ -228,7 +237,7 @@ export class Controls {
     this.titleSize = sharedTree
       ? (Number.isFinite(sharedTitleSize)
           ? clampNumber(sharedTitleSize, TITLE_SIZE_MIN, TITLE_SIZE_MAX)
-          : this._defaultTitleSize(this.atmosphereId))
+          : null)
       : this._loadTitleSize(this.atmosphereId);
 
     this._initGreeting();
@@ -242,6 +251,12 @@ export class Controls {
     this._initHintText();
     this._initDeckMetrics();
     this._bindEvents();
+    const refit = () => {
+      cancelAnimationFrame(this.fitFrame);
+      this.fitFrame = requestAnimationFrame(() => this._applyTitleSize());
+    };
+    window.addEventListener('resize', refit);
+    document.fonts?.addEventListener?.('loadingdone', refit);
     this._initSettingsAccordion();
     if (this.settingsPanel) {
       this.settingsPanel.inert = true;
@@ -301,7 +316,7 @@ export class Controls {
           greeting: this.savedGreeting,
           subtitle: this.subtitle,
           showSubtitle: this.showSubtitle,
-          titleSize: this.titleSize,
+          titleSize: this.titleSize ?? Math.round(this._defaultTitleSize()),
           blessing: this.blessing,
           themeId: this.experience.themeId,
           atmosphereId: this.atmosphereId,
@@ -429,7 +444,7 @@ export class Controls {
     } catch {
       // 忽略损坏的本地缓存
     }
-    return this._defaultTitleSize(id);
+    return null;
   }
 
   _loadBlessing(atmosphereId = this.atmosphereId) {
@@ -489,11 +504,12 @@ export class Controls {
 
   closeBlessingModal() {
     this.blessingModal.classList.add('hidden');
+    this.btnSettings?.focus({ preventScroll: true });
   }
 
   _syncCopySizeLabel() {
     if (!this.copySizeValue || !this.inputHeroSize) return;
-    this.copySizeValue.textContent = `${Math.round(Number(this.inputHeroSize.value) || this._defaultTitleSize())}px`;
+    this.copySizeValue.textContent = (this.autoTitleSize ? '自动 · ' : '') + `${Math.round(Number(this.inputHeroSize.value) || this._defaultTitleSize())}px`;
   }
 
   _syncSubtitleToggle() {
@@ -510,6 +526,7 @@ export class Controls {
       this.inputHeroSubtitleEnabled.checked = defaults.showSubtitle !== false;
     }
     if (this.inputHeroSubtitle) this.inputHeroSubtitle.value = defaults.subtitle || '';
+    this.autoTitleSize = true;
     if (this.inputHeroSize) this.inputHeroSize.value = String(Math.round(this._defaultTitleSize()));
     this._syncSubtitleToggle();
     this._syncCopySizeLabel();
@@ -517,6 +534,7 @@ export class Controls {
 
   openCopyModal() {
     if (this.shared || !this.copyModal) return;
+    this.copyReturn = this.settingsOpen ? this.btnSettings : this.btnCopyEdit;
     this.setSettingsOpen(false);
     if (this.editingGreeting) this._finishEditGreeting(true);
     if (this.editingSubtitle) this._finishEditSubtitle(true);
@@ -525,6 +543,7 @@ export class Controls {
     if (this.inputHeroTitle) this.inputHeroTitle.value = this.savedGreeting || '';
     if (this.inputHeroSubtitleEnabled) this.inputHeroSubtitleEnabled.checked = Boolean(this.showSubtitle);
     if (this.inputHeroSubtitle) this.inputHeroSubtitle.value = this.subtitle || '';
+    this.autoTitleSize = this.titleSize == null;
     if (this.inputHeroSize) {
       this.inputHeroSize.value = String(Math.round(clampNumber(Number.isFinite(this.titleSize) ? this.titleSize : this._defaultTitleSize(), TITLE_SIZE_MIN, TITLE_SIZE_MAX)));
     }
@@ -537,6 +556,7 @@ export class Controls {
 
   closeCopyModal() {
     this.copyModal?.classList.add('hidden');
+    this.copyReturn?.focus({ preventScroll: true });
   }
 
   _saveCopy() {
@@ -553,12 +573,13 @@ export class Controls {
     this.savedGreeting = title;
     this.subtitle = subtitle;
     this.showSubtitle = showSubtitle;
-    this.titleSize = size;
+    this.titleSize = this.autoTitleSize ? null : size;
     try {
       localStorage.setItem(this._greetingKey(), title);
       localStorage.setItem(this._subtitleKey(), subtitle);
       localStorage.setItem(this._subtitleEnabledKey(), showSubtitle ? '1' : '0');
-      localStorage.setItem(this._titleSizeKey(), String(size));
+      if (this.autoTitleSize) localStorage.removeItem(this._titleSizeKey());
+      else localStorage.setItem(this._titleSizeKey(), String(size));
       if (this.atmosphereId === 'christmas') {
         localStorage.setItem(GREETING_STORAGE_KEY, title);
       }
@@ -567,7 +588,7 @@ export class Controls {
     }
     this._applyHeroCopy();
     this.closeCopyModal();
-    this._showToast('主文案已更新 · 点击标题或第二行也可以直接修改');
+    this._showToast('已保存当前场景的文案');
   }
 
   _getBlessingChars(blessing = this.blessing) {
@@ -714,8 +735,7 @@ export class Controls {
 
     let t = 80;
     let lastCharacterAt = t;
-    // 开屏不再显示「TO: xxxx」抬头；祝福正文直接逐字出现。
-    this.poetryToEl.textContent = '';
+    this.poetryToEl.textContent = this.blessing.to || '';
 
     (this.blessing.lines || []).forEach((lineText) => {
       const lineDiv = document.createElement('div');
@@ -762,10 +782,10 @@ export class Controls {
     }, lastCharacterAt);
   }
 
-  /** 首次进入某场景且用户尚未手动设置字号时，按当前设备推荐一个固定像素默认值。 */
+  /** 未指定字号时，按当前画布尺寸计算。 */
   _defaultTitleSize(atmosphereId = this.atmosphereId) {
-    const width = window.innerWidth || 1440;
-    const height = window.innerHeight || 900;
+    const width = this.experience?.canvas?.clientWidth || window.innerWidth || 1440;
+    const height = this.experience?.canvas?.clientHeight || window.innerHeight || 900;
     const atmosphere = getAtmosphere(atmosphereId || 'christmas');
     const factor = atmosphere.titleFactor || 1;
     if (width <= 860) {
@@ -790,7 +810,28 @@ export class Controls {
   _applyTitleSize() {
     if (!this.greetingEl) return;
     const size = Number.isFinite(this.titleSize) ? this.titleSize : this._defaultTitleSize();
-    this.greetingEl.style.fontSize = `${Math.round(clampNumber(size, TITLE_SIZE_MIN, TITLE_SIZE_MAX))}px`;
+    const el = this.greetingEl;
+    const preferred = Math.round(clampNumber(size, TITLE_SIZE_MIN, TITLE_SIZE_MAX));
+    el.style.fontSize = preferred + 'px';
+    if (this.editingGreeting || !el.offsetHeight) return;
+
+    // Fit after font swaps and rotation, without changing the stored preference.
+    const height = this.experience.canvas.clientHeight || window.innerHeight;
+    const width = this.experience.canvas.clientWidth || window.innerWidth;
+    const portrait = width <= 860 && height > 540 && !document.body.classList.contains('landscape-rotated');
+    const budget = portrait ? Math.max(60, height * 0.095) : height * 0.34;
+    const limit = portrait && this.savedGreeting.length <= 18 ? Math.min(budget, preferred * 1.33) : budget;
+    const fits = () => el.offsetHeight <= limit && el.scrollWidth <= el.clientWidth + 1;
+    if (fits()) return;
+    let low = 14;
+    let high = preferred;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      el.style.fontSize = mid + 'px';
+      if (fits()) low = mid;
+      else high = mid - 1;
+    }
+    el.style.fontSize = low + 'px';
   }
 
   _applySubtitle() {
@@ -802,7 +843,13 @@ export class Controls {
     this.heroSubtitle.setAttribute('aria-hidden', String(!visible));
   }
 
+  _syncDefaultTitle() {
+    const scene = this._atmosphere();
+    document.body.classList.toggle('hide-greeting', Boolean(scene.hideGreeting && this.savedGreeting === scene.greeting));
+  }
+
   _applyHeroCopy() {
+    this._syncDefaultTitle();
     if (this.greetingEl) this.greetingEl.textContent = this.savedGreeting;
     this._applySubtitle();
     this._applyTitleSize();
@@ -815,6 +862,17 @@ export class Controls {
   _initAtmosphereTabs() {
     if (!this.atmosphereGroup) return;
     this.atmosphereGroup.innerHTML = '';
+    this.atmosphereGroup.addEventListener('keydown', event => {
+      if (this.shared || event.altKey || event.metaKey || event.ctrlKey) return;
+      const index = ATMOSPHERE_ORDER.indexOf(event.target.dataset.atmosphereId);
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      const columns = getComputedStyle(this.atmosphereGroup).gridTemplateColumns.split(' ').length;
+      const target = sceneTabTarget(index, columns, event.key);
+      if (!target) return;
+      event.preventDefault();
+      this.switchAtmosphere(target);
+      this.atmosphereButtons.get(target).focus({ preventScroll: true });
+    });
     for (const id of ATMOSPHERE_ORDER) {
       const atmosphere = ATMOSPHERES[id];
       const btn = document.createElement('button');
@@ -958,9 +1016,12 @@ export class Controls {
   openBrandPicker() {
     this.brandPickerMenu?.classList.remove('hidden');
     this.brandPickerTrigger?.setAttribute('aria-expanded', 'true');
+    this.brandPickerButtons.get(this.brandId)?.focus();
   }
 
   closeBrandPicker() {
+    const restoreFocus = this.brandPickerMenu?.contains(document.activeElement);
+    if (restoreFocus) this.brandPickerTrigger?.focus({ preventScroll: true });
     this.brandPickerMenu?.classList.add('hidden');
     this.brandPickerTrigger?.setAttribute('aria-expanded', 'false');
   }
@@ -976,9 +1037,6 @@ export class Controls {
     this.solarBody.innerHTML = '';
     const festivalSection = document.createElement('section');
     festivalSection.className = 'solar-season';
-    const festivalHeading = document.createElement('h3');
-    festivalHeading.innerHTML = '<span class="solar-season-mark">节</span><span>节日场景</span>';
-    festivalSection.appendChild(festivalHeading);
     const festivalGrid = document.createElement('div');
     festivalGrid.className = 'solar-grid';
     for (const festival of FESTIVALS) {
@@ -1004,13 +1062,16 @@ export class Controls {
   openSolarModal() {
     if (!this.solarModal || this.shared) return;
     this.setSettingsOpen(false);
+    this.closeBrandPicker();
     this.solarModal.classList.remove('hidden');
     this.solarModal.setAttribute('aria-hidden', 'false');
     this.btnSolarTerms?.setAttribute('aria-expanded', 'true');
     this.syncSolarUI();
+    (this.solarButtons.get(this.atmosphereId) || this.btnSolarClose)?.focus();
   }
 
   closeSolarModal() {
+    if (this.solarModal?.contains(document.activeElement)) this.btnSolarTerms?.focus({ preventScroll: true });
     this.solarModal?.classList.add('hidden');
     this.solarModal?.setAttribute('aria-hidden', 'true');
     this.btnSolarTerms?.setAttribute('aria-expanded', 'false');
@@ -1186,7 +1247,7 @@ export class Controls {
         this.hintEl.textContent = '单指旋转 · 双指缩放 · 点击撒星光';
       } else {
         this.hintEl.textContent =
-          '拖拽旋转 · 滚轮缩放 · 点击撒星光 · 空格暂停 · 底部切换场景';
+          '拖动旋转　·　滚轮缩放　·　点击撒星光　·　空格暂停';
       }
     };
     this._updateHintText();
@@ -1245,7 +1306,7 @@ export class Controls {
     document.body.dataset.atmosphere = atmosphere.id;
     document.body.dataset.greetingFont = atmosphere.greetingFont || 'script';
     document.body.classList.toggle('solar-mode', Boolean(atmosphere.solar));
-    document.body.classList.toggle('hide-greeting', Boolean(atmosphere.hideGreeting));
+    this._syncDefaultTitle();
     if (atmosphere.solar) document.body.dataset.season = atmosphere.season;
     else delete document.body.dataset.season;
     if (this.solarWatermark) this.solarWatermark.textContent = atmosphere.solar ? (atmosphere.solarTerm || atmosphere.name) : '';
@@ -1256,7 +1317,7 @@ export class Controls {
       const active = id === this.atmosphereId;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
-      btn.tabIndex = active ? 0 : -1;
+      btn.tabIndex = active || (atmosphere.festival && id === ATMOSPHERE_ORDER[0]) ? 0 : -1;
     }
     this._applyTitleSize();
   }
@@ -1270,6 +1331,7 @@ export class Controls {
     }
     const activeBrand = getBrand(this.brandId);
     if (this.brandPickerMark) this.brandPickerMark.innerHTML = brandMarkSvg(activeBrand, 'brand-mark');
+    this.brandPickerTrigger?.setAttribute('aria-label', '选择车标，当前为' + activeBrand.name);
     if (this.brandPickerName) this.brandPickerName.textContent = this.brandId === 'none' ? '无车标' : activeBrand.name;
     for (const [id, btn] of this.brandPickerButtons) {
       const active = id === this.brandId;
@@ -1316,7 +1378,6 @@ export class Controls {
     this.titleSize = this._loadTitleSize(atmosphereId);
     this._initGreeting();
     this.blessing = this._loadBlessing(atmosphereId);
-    this._preloadBlessingFonts(this.blessing);
     this.applyAtmosphereUI();
     this.syncThemeUI();
     this.syncDeliveryLogoUI();
@@ -1653,7 +1714,7 @@ export class Controls {
     document.body.classList.remove('editing-greeting');
 
     if (save) {
-      const next = this.greetingEl.textContent.replace(/\s+/g, ' ').trim();
+      const next = this.greetingEl.textContent.replace(/\s+/g, ' ').trim().slice(0, 40).replace(/[\uD800-\uDBFF]$/, '');
       this.savedGreeting = next || this._defaultGreeting();
       this.greetingEl.textContent = this.savedGreeting;
       try {
@@ -1667,6 +1728,8 @@ export class Controls {
     } else {
       this.greetingEl.textContent = this.savedGreeting;
     }
+    this._syncDefaultTitle();
+    this._applyTitleSize();
   }
 
   _beginEditSubtitle() {
@@ -1705,6 +1768,8 @@ export class Controls {
 
   setSettingsOpen(open) {
     const next = Boolean(open) && !document.body.classList.contains('is-fullscreen');
+    const returnFocus = !next && this.settingsPanel?.contains(document.activeElement);
+    if (next) this.closeBrandPicker();
     this.settingsOpen = next;
     document.body.classList.toggle('settings-open', next);
     this.settingsBackdrop?.classList.toggle('hidden', !next);
@@ -1712,6 +1777,11 @@ export class Controls {
       this.settingsPanel.inert = !next;
       this.settingsPanel.setAttribute('aria-hidden', String(!next));
     }
+    if (next) {
+      requestAnimationFrame(() => {
+        if (this.settingsOpen) this.btnSettingsClose?.focus({ preventScroll: true });
+      });
+    } else if (returnFocus) this.btnSettings?.focus({ preventScroll: true });
     if (this.btnSettings) this.btnSettings.setAttribute('aria-expanded', String(next));
   }
 
@@ -1729,7 +1799,10 @@ export class Controls {
     document.body.classList.toggle('is-fullscreen', active);
     window.clearTimeout(this._fullscreenUiTimer);
     document.body.classList.remove('fullscreen-ui-visible');
-    if (active) this.setSettingsOpen(false);
+    if (active) {
+      this.setSettingsOpen(false);
+      this.closeBrandPicker();
+    }
     if (this.btnFull) {
       this.btnFull.classList.toggle('active', active);
       this.btnFull.setAttribute('aria-label', active ? '退出全屏' : '进入全屏');
@@ -1791,7 +1864,10 @@ export class Controls {
 
   setToolbarHidden(hidden) {
     const next = Boolean(hidden);
-    if (next) this.setSettingsOpen(false);
+    if (next) {
+      this.setSettingsOpen(false);
+      this.closeBrandPicker();
+    }
     const active = document.activeElement;
     const targets = [...document.querySelectorAll('.topbar, .control-deck')];
     const moveFocus = next
@@ -1801,7 +1877,7 @@ export class Controls {
     document.body.classList.toggle('toolbar-hidden', next);
     for (const node of targets) node.inert = next;
     this.btnToolbarShow?.classList.toggle('hidden', !next);
-    if (moveFocus) (next ? this.btnToolbarShow : this.btnRotate)?.focus?.({ preventScroll: true });
+    if (moveFocus) (next ? this.btnToolbarShow : this.btnToolbarHide)?.focus?.({ preventScroll: true });
   }
 
   startFireworks() {
@@ -1810,6 +1886,7 @@ export class Controls {
   }
 
   _onKeydown(e) {
+    if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
     if (
       this.editingGreeting ||
       this.editingSubtitle ||
@@ -1844,9 +1921,27 @@ export class Controls {
         this.experience.photoFireworks.stop();
         return;
       }
+      if (this.openingPlaying) {
+        this.cancelIntroPoetry();
+        return;
+      }
       if (this.experience.mode === 'FOCUS') {
         this.experience.exitFocus();
         this.syncModeUI();
+      }
+      return;
+    }
+    const dialog = this.settingsOpen ? this.settingsPanel :
+      [this.solarModal, this.copyModal, this.blessingModal, this.photoModal].find(el => el && !el.classList.contains('hidden'));
+    if (dialog) {
+      if (e.key === 'Tab') {
+        const stops = Array.from(dialog.querySelectorAll('button:enabled, input:enabled, textarea, select, a[href], [tabindex="0"]'))
+          .filter(el => el.getClientRects().length);
+        const first = stops[0], last = stops.at(-1);
+        if (first && (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
       }
       return;
     }
@@ -1933,12 +2028,16 @@ export class Controls {
       if (e.target === this.copyModal) this.closeCopyModal();
     });
     this.copyModal?.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type === 'text') {
         e.preventDefault();
         this._saveCopy();
       }
     });
-    this.inputHeroSize?.addEventListener('input', () => this._syncCopySizeLabel());
+    this.inputHeroSize?.addEventListener('input', () => {
+      this.autoTitleSize = false;
+      this._syncCopySizeLabel();
+    });
     this.inputHeroSubtitleEnabled?.addEventListener('change', () => this._syncSubtitleToggle());
     this.btnCopySave?.addEventListener('click', () => this._saveCopy());
     this.btnCopyReset?.addEventListener('click', () => this._fillCopyDefaults());
@@ -1996,7 +2095,10 @@ export class Controls {
         // 忽略本地存储异常
       }
       this.closeBlessingModal();
+      if (this.experience.photoFireworks.playing) this.experience.photoFireworks.stop();
       if (this.experience.mode !== 'TREE') this.experience.setMode('TREE');
+      this.syncModeUI();
+      this.playIntroPoetry();
     });
     this.btnPhotoClose?.addEventListener('click', () => this.closePhotoModal());
     this.photoModal?.addEventListener('click', (e) => {
@@ -2065,6 +2167,9 @@ export class Controls {
       this.setSettingsOpen(false);
     });
 
+    this.brandPicker?.addEventListener('focusout', event => {
+      if (event.relatedTarget && !this.brandPicker.contains(event.relatedTarget)) this.closeBrandPicker();
+    });
     this.brandPickerTrigger?.addEventListener('click', () => this.toggleBrandPicker());
     document.addEventListener('pointerdown', (event) => {
       if (!this.brandPicker) return;
@@ -2104,6 +2209,7 @@ export class Controls {
       this.greetingEl?.blur();
     });
     this.greetingEl?.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation();
@@ -2118,6 +2224,7 @@ export class Controls {
     this.heroSubtitle?.addEventListener('click', () => this._beginEditSubtitle());
     this.heroSubtitle?.addEventListener('blur', () => this._finishEditSubtitle(true));
     this.heroSubtitle?.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation();

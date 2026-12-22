@@ -12,13 +12,6 @@
   <meta name="author" content="二次开发：抖音 @克比克；原作者：Vvxxx1223" />
   <title>星驰银河 抖音@克比克</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090810'/%3E%3Cpath d='M32 9l6.7 16.3L55 32l-16.3 6.7L32 55l-6.7-16.3L9 32l16.3-6.7z' fill='%23f6d48a'/%3E%3Ccircle cx='32' cy='32' r='3.4' fill='%23fff'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes/index.css" media="print" onload="this.media='all'" />
-  <noscript>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes/index.css" />
-  </noscript>
 </head>
 <body class="intro-pending" data-atmosphere="christmas">
   <canvas id="scene" aria-label="3D 星河粒子树交互画布" tabindex="0"></canvas>
@@ -26,6 +19,25 @@
   <div class="scene-vignette" aria-hidden="true"></div>
 
   <header class="topbar">
+    <div class="wordmark">
+      <svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <ellipse cx="20" cy="21" rx="20" ry="7" transform="rotate(-34 20 21)" stroke="currentColor" stroke-width="1.25"/>
+        <path d="M20 3Q21 18 32 20Q21 21 20 36Q19 22 8 20Q19 18 20 3Z" fill="currentColor"/>
+        <circle cx="10" cy="9" r="1.7" fill="currentColor"/>
+      </svg>
+      <span>星驰银河</span>
+    </div>
+    <div id="brand-picker" class="brand-picker">
+      <button id="btn-brand-picker" class="brand-picker-trigger" type="button" aria-expanded="false" aria-controls="brand-picker-menu" aria-label="打开车型车标菜单">
+        <span id="brand-picker-mark" class="brand-picker-mark" aria-hidden="true"></span>
+        <span id="brand-picker-name" class="brand-picker-name">无车标</span>
+        <svg class="brand-picker-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+      </button>
+      <div id="brand-picker-menu" class="brand-picker-menu hidden" role="group" aria-label="车型车标">
+        <div class="brand-picker-title">车型车标</div>
+        <div id="brand-picker-list" class="brand-picker-list"></div>
+      </div>
+    </div>
     <div class="topbar-actions">
       <a id="make-own-tree" class="orb-link hidden">制作我的星河树</a>
       <button id="btn-sound" class="orb-btn sound-toggle pending" type="button" title="音乐已默认开启，点击开始播放 (M)" aria-label="音乐已默认开启，点击开始播放" aria-pressed="true">
@@ -46,6 +58,7 @@
           <circle cx="12" cy="12" r="4.2"/>
           <path d="M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5 5l1.9 1.9M17.1 17.1 19 19M19 5l-1.9 1.9M6.9 17.1 5 19"/>
         </svg>
+        <span class="festival-label">节日</span>
       </button>
       <button id="btn-text-hide" class="orb-btn" type="button" title="隐藏屏幕文字" aria-label="隐藏屏幕文字" aria-pressed="false">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -78,18 +91,6 @@
       </button>
     </div>
   </header>
-
-  <div id="brand-picker" class="brand-picker">
-    <button id="btn-brand-picker" class="brand-picker-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="brand-picker-menu" aria-label="打开车型车标菜单">
-      <span id="brand-picker-mark" class="brand-picker-mark" aria-hidden="true"></span>
-      <span id="brand-picker-name" class="brand-picker-name">无车标</span>
-      <svg class="brand-picker-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
-    </button>
-    <div id="brand-picker-menu" class="brand-picker-menu hidden" role="group" aria-label="车型车标">
-      <div class="brand-picker-title">车型车标</div>
-      <div id="brand-picker-list" class="brand-picker-list"></div>
-    </div>
-  </div>
 
   <button id="btn-toolbar-show" class="chrome-restore hidden" type="button" title="显示界面控件 (H)" aria-label="显示界面控件">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -125,12 +126,12 @@
       <p class="hero-meta"><span id="atmosphere-chip">冬夜星河 · 愿你被温柔环绕</span></p>
       <button id="btn-copy-edit" class="hero-edit-btn" type="button" title="自定义主标题、第二行文案与标题字号" aria-label="自定义主标题、第二行文案与字号">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.3-1 10.2-10.2a2.1 2.1 0 0 0-3-3L5.3 16 4 20z"/><path d="M13.5 7.8l3 3"/></svg>
-        <span>文案</span>
+        <span>编辑文案</span>
       </button>
     </div>
   </section>
 
-  <div id="hint" class="hint">拖拽旋转 · 滚轮缩放 · 点击撒星光 · 底部切换场景</div>
+  <div id="hint" class="hint" role="status">拖拽旋转 · 滚轮缩放 · 点击撒星光 · 底部切换场景</div>
 
   <section class="control-deck scenes-only" aria-label="场景控制坞">
     <div class="deck-block deck-atmosphere">
@@ -142,7 +143,7 @@
   </section>
 
   <div id="settings-backdrop" class="settings-backdrop hidden" aria-hidden="true"></div>
-  <aside id="settings-panel" class="settings-panel" aria-hidden="true" aria-label="场景控制台">
+  <aside id="settings-panel" class="settings-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-label="场景控制台">
     <div class="settings-head">
       <div>
         <h2>场景控制台</h2>
@@ -225,13 +226,13 @@
     <div class="solar-card">
       <div class="solar-head">
         <div>
-          <p class="panel-kicker">节日</p>
+          <p class="panel-kicker">特别场景</p>
           <h2 id="solar-modal-title">节日场景</h2>
         </div>
         <button id="btn-solar-close" class="panel-close" type="button" aria-label="关闭节日场景">×</button>
       </div>
       <div id="solar-body" class="solar-body"></div>
-      <p class="solar-note">每个节日拥有独立主标题、祝福、主题配色、粒子效果与中心造型。</p>
+      <p class="solar-note">选择节日即可切换场景，文案和配色会分别保存。</p>
     </div>
   </div>
 
@@ -330,31 +331,31 @@
   <div id="copy-modal" class="photo-modal hidden" role="dialog" aria-modal="true" aria-labelledby="copy-modal-title">
     <div class="photo-modal-card copy-modal-card">
       <div class="photo-modal-header">
-        <strong id="copy-modal-title">自定义主文案</strong>
+        <strong id="copy-modal-title">编辑文案</strong>
         <button id="btn-copy-close" class="cam-close" aria-label="关闭文案编辑">×</button>
       </div>
-      <p class="photo-modal-tip">顶部大字是第一行；第二行可填写名字、车型、日期等。文案与字号会按场景分别保存。当前场景：<strong id="copy-modal-scene">圣诞</strong></p>
+      <p class="photo-modal-tip">当前场景为「<strong id="copy-modal-scene">圣诞</strong>」，修改只对这个场景生效。</p>
       <label class="blessing-field">
-        <span>第一行 · 主标题</span>
+        <span>主标题</span>
         <input id="input-hero-title" class="blessing-input" type="text" maxlength="40" placeholder="例如：Marry Me / Happy Birthday" />
       </label>
       <label class="copy-toggle" for="input-hero-subtitle-enabled">
         <input id="input-hero-subtitle-enabled" type="checkbox" checked />
-        <span>显示第二行文字（名字、车型、日期等）</span>
+        <span>显示副标题</span>
       </label>
       <label class="blessing-field">
-        <span>第二行 · 副标题（名字、车型、日期等）</span>
+        <span>副标题</span>
         <input id="input-hero-subtitle" class="blessing-input" type="text" maxlength="60" placeholder="例如：To: 小美 · 极氪 001" />
       </label>
       <label class="blessing-field copy-size-field">
         <span>主标题字号 <strong id="copy-size-value">80px</strong></span>
-        <input id="input-hero-size" class="copy-size-range" type="range" min="28" max="160" step="2" value="80" />
+        <input id="input-hero-size" class="copy-size-range" type="range" min="28" max="160" step="1" value="80" />
         <span class="copy-size-scale" aria-hidden="true"><span>小</span><span>大</span></span>
-        <span class="copy-size-hint">字号为固定像素值，不随窗口或屏幕自动缩放，可随时回到这里手动调节。</span>
+        <span class="copy-size-hint">拖动可指定字号。空间不足时会自动缩小，恢复默认后随屏幕调整。</span>
       </label>
       <div class="photo-modal-actions">
         <button id="btn-copy-save" class="tool-btn active" type="button">保存文案</button>
-        <button id="btn-copy-reset" class="tool-btn" type="button">恢复当前场景默认</button>
+        <button id="btn-copy-reset" class="tool-btn" type="button">恢复默认</button>
         <button id="btn-copy-cancel" class="tool-btn" type="button">取消</button>
       </div>
     </div>

@@ -1,3 +1,6 @@
+import '@fontsource/great-vibes/latin-400.css';
+import '@fontsource/long-cang/400.css';
+import '@fontsource/cormorant-garamond/latin-500-italic.css';
 import './style.css';
 import { Experience } from './scene/Experience.js';
 import { FestivalFX } from './scene/FestivalFX.js';
@@ -71,7 +74,12 @@ async function start() {
   if (sharedId !== null) {
     if (!CLOUD_SHARE_ENABLED) {
       errorTitle.textContent = '云端分享尚未启用';
-      errorText.textContent = '这个站点是纯静态部署，未配置云端分享后端。你可以直接打开首页体验八种场景、13 款品牌车标与自定义文案。';
+      errorText.textContent = '此站点尚未配置云端分享。可回到首页选择场景、车标并编辑文案。';
+      const home = document.createElement('a');
+      home.href = treeShareUrl();
+      home.className = 'tool-btn';
+      home.textContent = '返回首页';
+      errorOverlay.append(home);
       errorOverlay.classList.remove('hidden');
       return;
     }
@@ -138,7 +146,8 @@ async function start() {
   landscape = setupMobileLandscape(
     document.getElementById('btn-landscape'),
     document.getElementById('btn-toolbar-landscape'),
-    experience.mobile
+    experience.mobile,
+    () => controls.setSettingsOpen(false)
   );
   syncPlayback();
   controls.updateStatus({
