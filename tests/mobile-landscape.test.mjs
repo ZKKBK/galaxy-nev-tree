@@ -2,24 +2,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { canvasPoint, setupMobileLandscape } from '../src/ui/MobileLandscape.js';
 
-test('the landscape prompt is visible at first and hides when it moves to the corner', (t) => {
+test('no oversized landscape prompt appears on entry, and the corner control only shows after playback controls are toggled', (t) => {
   const { button, toolbarButton, classes } = mockPage(t);
   setupMobileLandscape(button, toolbarButton, false);
   assert.equal(button.hidden, true);
   assert.equal(toolbarButton.hidden, true);
   const controls = setupMobileLandscape(button, toolbarButton, true);
   controls.setPlaying(true);
-  assert.equal(button.hidden, false);
+  assert.equal(button.hidden, true);
   assert.ok(classes.has('playback-controls-hidden'));
-  assert.ok(button.classList.contains('landscape-toggle-intro'));
-  t.mock.timers.tick(3999);
-  assert.equal(button.hidden, false);
-  assert.ok(button.classList.contains('landscape-toggle-intro'));
-  t.mock.timers.tick(1);
+  assert.equal(button.classList.contains('landscape-toggle-intro'), false);
+  t.mock.timers.tick(4000);
   assert.equal(button.hidden, true);
   assert.equal(button.classList.contains('landscape-toggle-intro'), false);
+  // 未开启横屏时始终通过设置面板中的「横屏模式」入口进入，不显示悬浮大按钮。
   controls.toggleControls();
-  assert.equal(button.hidden, false);
+  assert.equal(button.hidden, true);
   button.dispatchEvent(new Event('click'));
   assert.equal(button.textContent, '退出横屏');
 });
@@ -33,16 +31,17 @@ test('taps toggle the controls during playback in both orientations and playback
   t.mock.timers.tick(4000);
   assert.equal(button.hidden, true);
   assert.equal(classes.has('playback-controls-hidden'), true);
-  for (const isHidden of [false, true, false]) {
-    landscape.toggleControls();
-    assert.equal(button.hidden, isHidden);
-    assert.equal(classes.has('playback-controls-hidden'), isHidden);
-  }
+  landscape.toggleControls();
+  assert.equal(button.hidden, true);
+  assert.equal(classes.has('playback-controls-hidden'), false);
+  landscape.toggleControls();
+  assert.equal(button.hidden, true);
+  assert.equal(classes.has('playback-controls-hidden'), true);
 
   button.dispatchEvent(new Event('click'));
   assert.ok(classes.has('landscape-rotated'));
   assert.equal(button.textContent, '退出横屏');
-  for (const isHidden of [true, false, true, false]) {
+  for (const isHidden of [false, true, false]) {
     landscape.toggleControls();
     assert.equal(button.hidden, isHidden);
     assert.equal(classes.has('playback-controls-hidden'), isHidden);

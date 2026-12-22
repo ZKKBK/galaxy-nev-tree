@@ -1,11 +1,9 @@
 import './style.css';
 import { Experience } from './scene/Experience.js';
 import { FestivalFX } from './scene/FestivalFX.js';
-import { HandController } from './interaction/HandController.js';
 import { Controls } from './ui/Controls.js';
 import { setupMobileLandscape } from './ui/MobileLandscape.js';
 import { SoundEngine } from './audio/SoundEngine.js';
-import { PhotoStore } from './storage/PhotoStore.js';
 import { readTreeShare, treeShareUrl } from './storage/TreeShare.js';
 import { CLOUD_SHARE_ENABLED } from './config/supabase.js';
 
@@ -89,7 +87,8 @@ async function start() {
     !experience.introCompleted || Boolean(controls?.openingPlaying) || experience.photoFireworks.playing
   );
 
-  const photoStore = sharedTree ? null : new PhotoStore();
+  // 照片墙与手势模块已取消：不再读取本地照片数据，也不初始化摄像头/MediaPipe。
+  const photoStore = null;
 
   const experience = new Experience(canvas, {
     onStatus: (info) => controls?.updateStatus(info),
@@ -111,7 +110,7 @@ async function start() {
     onIntroComplete: () => {
       controls?.playIntroPoetry();
       syncPlayback();
-      handController.schedulePreload();
+      // 手势资源改为点击「手势控制」时按需加载，避免车机/手机空闲时后台下载 40MB+ 资源。
     },
     onFocusChange: (photoId) => {
       controls?.syncModeUI();
@@ -126,40 +125,10 @@ async function start() {
     playFireworksWithoutPhotos: (complete) => controls.playFireworksWithoutPhotos(complete),
   });
 
-  const handController = new HandController({
-    video: document.getElementById('webcam-video'),
-    previewCanvas: document.getElementById('webcam-canvas'),
-    onStateChange: (st) => controls?.handleCamState(st),
-    onGestureLabel: (text, active) => controls?.handleGestureLabel(text, active),
-    onFireworksGesture: () => controls?.startFireworks(),
-    onModeCommand: (mode) => {
-      if (experience.photoFireworks.playing) return;
-      if (mode === 'SCATTER' && experience.mode === 'FOCUS') return;
-      if (experience.mode !== mode) {
-        experience.setMode(mode);
-        controls?.syncModeUI();
-        sound.playSfx(mode === 'SCATTER' ? 'explode' : 'gather');
-      }
-    },
-    hasPhotos: () =>
-      experience.photoWall.hasVisiblePhotos() &&
-      (experience.mode === 'SCATTER' || experience.mode === 'FOCUS'),
-    onPinchGrab: (ndcX, ndcY) => {
-      experience.grabNearestPhoto(ndcX, ndcY, true);
-    },
-    onPinchRelease: () => experience.releasePinchedPhoto(),
-    onPinchSpark: (ndcX, ndcY) => {
-      experience.triggerSparkAtNDC(ndcX, ndcY);
-    },
-    onFrame: (handState, dt) => {
-      experience.applyHandInput(handState, dt);
-    },
-  });
-
   controls = new Controls({
     experience,
-    handController,
-    photoStore,
+    handController: null,
+    photoStore: null,
     sharedTree,
     sound,
     fx,

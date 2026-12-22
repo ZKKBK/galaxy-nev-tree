@@ -79,7 +79,7 @@ function countdownText(ms) {
     : `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
 }
 
-/** 主视觉下方的动态氛围提示（跨年倒计时、春节年俗、流星雨名称等）。 */
+/** 主视觉下方的动态氛围提示（新年倒计时、春节年俗、流星雨名称等）。 */
 export function formatAtmosphereChip(atmosphereId, now = new Date()) {
   if (atmosphereId === 'newyear') {
     const info = getNewYearTarget(now);
@@ -149,8 +149,8 @@ export const ATMOSPHERES = {
   newyear: {
     id: 'newyear',
     index: '02',
-    name: '跨年',
-    fullName: '跨年烟花',
+    name: '新年',
+    fullName: '新年烟花',
     en: 'NEW YEAR',
     themeId: 'newYearNocturne',
     fx: 'fireworks',
@@ -159,9 +159,9 @@ export const ATMOSPHERES = {
     subtitle: 'To: 新的一年 · 万象更新',
     showSubtitle: true,
     centerpiece: 'year',
-    eyebrow: '02 / NEW YEAR · 跨年烟花',
+    eyebrow: '02 / NEW YEAR · 新年烟花',
     fireworkText: '新年快乐',
-    shareName: '跨年',
+    shareName: '新年',
     tabHint: '烟花 · 倒计时',
     blessing: {
       to: 'TO: 新的一年',
@@ -187,7 +187,8 @@ export const ATMOSPHERES = {
     greeting: '新春快乐',
     subtitle: 'To: 亲爱的你 · 新春大吉',
     showSubtitle: true,
-    centerpiece: 'fireworks',
+    centerpiece: 'fu',
+    shootingStars: false,
     eyebrow: '03 / SPRING FESTIVAL · 新春纳福',
     greetingFont: 'cn',
     fireworkText: '新春大吉',
@@ -247,6 +248,7 @@ export const ATMOSPHERES = {
     subtitle: 'To: 亲爱的你 · 新的一岁，闪闪发光',
     showSubtitle: true,
     centerpiece: 'cake',
+    shootingStars: false,
     eyebrow: '05 / BIRTHDAY · 生日派对',
     fireworkText: '生日快乐',
     shareName: '生日',
@@ -276,11 +278,12 @@ export const ATMOSPHERES = {
     greeting: 'New Car Day',
     subtitle: '我的第一台爱车 · 提车大吉',
     showSubtitle: true,
-    centerpiece: 'car',
+    centerpiece: 'logo',
+    shootingStars: false,
     eyebrow: '06 / NEW CAR DAY · 提车大吉',
     fireworkText: '提车大吉',
     shareName: '提车',
-    tabHint: '光轨 · 新车落地',
+    tabHint: '车标 · 新车落地',
     greetingFont: 'modern',
     titleFactor: 0.92,
     blessing: {

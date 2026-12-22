@@ -6,7 +6,7 @@ import {
   getAtmosphere,
 } from '../config/atmospheres.js';
 import { BRANDS, BRAND_NONE, BRAND_ORDER, brandMarkSvg, getBrand } from '../config/brands.js';
-import { THEMES } from '../config/themes.js';
+import { ATMOSPHERE_THEME_ORDER, THEME_ORDER, THEMES } from '../config/themes.js';
 import { CLOUD_SHARE_ENABLED } from '../config/supabase.js';
 import { normalizeImageFile } from '../storage/PhotoStore.js';
 import { MAX_SHARE_PHOTOS, treeShareUrl } from '../storage/TreeShare.js';
@@ -26,6 +26,10 @@ const SUBTITLE_STORAGE_KEY = 'galaxy_tree_subtitle';
 const SUBTITLE_ENABLED_STORAGE_KEY = 'galaxy_tree_subtitle_enabled';
 const TITLE_SIZE_STORAGE_KEY = 'galaxy_tree_title_size';
 const BLESSING_STORAGE_KEY = 'galaxy_tree_blessing';
+const THEME_STORAGE_PREFIX = 'galaxy_tree_theme:';
+const TEXT_HIDDEN_STORAGE_KEY = 'galaxy_tree_text_hidden';
+const DELIVERY_LOGO_STORAGE_KEY = 'galaxy_tree_delivery_logo_mode';
+const THEME_PICKER_ORDER = [...THEME_ORDER, ...ATMOSPHERE_THEME_ORDER];
 const TITLE_SIZE_MIN = 28;
 const TITLE_SIZE_MAX = 160;
 const CHRISTMAS_DEFAULT_GREETING = 'Merry Christmas';
@@ -83,6 +87,12 @@ export class Controls {
     this.atmosphereEyebrow = document.getElementById('atmosphere-eyebrow');
     this.atmosphereChip = document.getElementById('atmosphere-chip');
     this.atmosphereGroup = document.getElementById('atmosphere-group');
+    this.themeGroup = document.getElementById('theme-group');
+    this.themeButtons = new Map();
+    this.deliveryLogoGroup = document.getElementById('delivery-logo-group');
+    this.deliveryLogoButtons = new Map();
+    this.deliveryLogoMode = this._loadDeliveryLogoMode();
+    this.experience.setDeliveryLogoMode?.(this.deliveryLogoMode, { rebuild: false });
     this.brandGroup = document.getElementById('brand-group');
     this.brandPrev = document.getElementById('brand-prev');
     this.brandNext = document.getElementById('brand-next');
@@ -110,6 +120,9 @@ export class Controls {
     this.btnFull = document.getElementById('btn-full');
     this.btnToolbarHide = document.getElementById('btn-toolbar-hide');
     this.btnToolbarShow = document.getElementById('btn-toolbar-show');
+    this.btnTextHide = document.getElementById('btn-text-hide');
+    this.textHidden = false;
+    this._fullscreenUiTimer = 0;
     this.btnSound = document.getElementById('btn-sound');
     this.btnMusicNext = document.getElementById('btn-music-next');
     this.trackDisplay = document.getElementById('track-display');
@@ -201,6 +214,9 @@ export class Controls {
     this._initGreeting();
     this._initAtmosphereTabs();
     this._initBrandTiles();
+    this._initThemeSwatches();
+    this._initDeliveryLogoButtons();
+    this._applyTextHidden(this._loadTextHidden());
     this._initHintText();
     this._initDeckMetrics();
     this._bindEvents();
@@ -221,9 +237,13 @@ export class Controls {
       this.experience.setBrand(this.brandId);
       this.sound?.setAtmosphere?.(this.atmosphereId);
       this.fx?.setAtmosphere?.(this.atmosphereId, this._atmosphere().fxColors);
+      const savedTheme = this._loadTheme(this.atmosphereId);
+      if (savedTheme) this.experience.setTheme(savedTheme);
       this.applyAtmosphereUI();
     }
     this.syncBrandUI();
+    this.syncThemeUI();
+    this.syncDeliveryLogoUI();
     this.syncRotateUI();
     this.syncModeUI();
     this.syncFullscreenUI();
@@ -232,6 +252,7 @@ export class Controls {
 
     if (sharedTree) {
       document.body.classList.add('shared-mode');
+      this.themeGroup?.closest('.settings-group')?.classList.add('hidden');
       this.btnBlessing?.classList.add('hidden');
       this.greetingEl.removeAttribute('title');
       this.greetingEl.removeAttribute('aria-label');
@@ -840,6 +861,145 @@ export class Controls {
     });
   }
 
+  _initThemeSwatches() {
+    if (!this.themeGroup) return;
+    this.themeGroup.innerHTML = '';
+    const toRgb = (entry) => `rgb(${entry.map((v) => Math.max(0, Math.min(255, Math.round(v * 92)))).join(',')})`;
+    for (const id of THEME_PICKER_ORDER) {
+      const theme = THEMES[id];
+      if (!theme) continue;
+      const palette = theme.palette || [];
+      const swatchA = palette[0] ? toRgb(palette[0]) : theme.accent;
+      const swatchB = palette[1] ? toRgb(palette[1]) : theme.textColor || theme.accent;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'theme-swatch';
+      btn.dataset.themeId = id;
+      btn.title = `切换为${theme.name || id}配色`;
+      btn.setAttribute('aria-label', `切换为${theme.name || id}配色`);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML =
+        `<span class="theme-dot" style="--swatch-a:${swatchA};--swatch-b:${swatchB}"></span>` +
+        `<span class="theme-name">${theme.name || id}</span>`;
+      btn.addEventListener('click', () => this.switchTheme(id));
+      this.themeGroup.appendChild(btn);
+      this.themeButtons.set(id, btn);
+    }
+  }
+
+  _loadDeliveryLogoMode() {
+    try {
+      const value = localStorage.getItem(DELIVERY_LOGO_STORAGE_KEY);
+      return value === 'wordmark' ? 'wordmark' : 'mark';
+    } catch {
+      return 'mark';
+    }
+  }
+
+  _initDeliveryLogoButtons() {
+    for (const btn of this.deliveryLogoGroup?.querySelectorAll('[data-logo-mode]') || []) {
+      const mode = btn.dataset.logoMode === 'wordmark' ? 'wordmark' : 'mark';
+      btn.addEventListener('click', () => this.switchDeliveryLogoMode(mode));
+      this.deliveryLogoButtons.set(mode, btn);
+    }
+  }
+
+  syncDeliveryLogoUI() {
+    const visible = this.atmosphereId === 'delivery' && !this.shared;
+    this.deliveryLogoGroup?.classList.toggle('hidden', !visible);
+    for (const [mode, btn] of this.deliveryLogoButtons) {
+      const active = mode === this.deliveryLogoMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  switchDeliveryLogoMode(mode) {
+    if (this.shared) return;
+    const next = mode === 'wordmark' ? 'wordmark' : 'mark';
+    if (next === this.deliveryLogoMode) return;
+    this.deliveryLogoMode = next;
+    try {
+      localStorage.setItem(DELIVERY_LOGO_STORAGE_KEY, next);
+    } catch {
+      // 忽略本地存储异常
+    }
+    this.experience.setDeliveryLogoMode?.(next);
+    this.syncDeliveryLogoUI();
+    this.sound?.playSfx?.('theme');
+    this._showToast(next === 'wordmark' ? '提车中心：文字车标' : '提车中心：图形车标', 2200);
+  }
+
+  _themeKey(atmosphereId = this.atmosphereId) {
+    return `${THEME_STORAGE_PREFIX}${atmosphereId}`;
+  }
+
+  _loadTheme(atmosphereId = this.atmosphereId) {
+    try {
+      const value = localStorage.getItem(this._themeKey(atmosphereId));
+      return THEMES[value] ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  _saveTheme(themeId, atmosphereId = this.atmosphereId) {
+    try {
+      localStorage.setItem(this._themeKey(atmosphereId), themeId);
+    } catch {
+      // 忽略本地存储异常
+    }
+  }
+
+  syncThemeUI() {
+    const active = this.experience.themeId || this._atmosphere().themeId;
+    for (const [id, btn] of this.themeButtons) {
+      const selected = id === active;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
+    }
+  }
+
+  switchTheme(themeId) {
+    if (this.shared || !THEMES[themeId]) return;
+    if (this.experience.themeId === themeId) return;
+    this.experience.setTheme(themeId);
+    this._saveTheme(themeId);
+    this.applyAtmosphereUI();
+    this.syncThemeUI();
+    this.sound?.playSfx?.('theme');
+    this._showToast(`已切换为「${THEMES[themeId].name || themeId}」配色`, 2200);
+  }
+
+  _loadTextHidden() {
+    try {
+      return localStorage.getItem(TEXT_HIDDEN_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  _applyTextHidden(hidden) {
+    this.textHidden = Boolean(hidden);
+    document.body.classList.toggle('text-hidden', this.textHidden);
+    if (this.btnTextHide) {
+      this.btnTextHide.classList.toggle('active', this.textHidden);
+      this.btnTextHide.setAttribute('aria-pressed', String(this.textHidden));
+      this.btnTextHide.title = this.textHidden ? '显示屏幕文字' : '隐藏屏幕文字';
+      this.btnTextHide.setAttribute('aria-label', this.textHidden ? '显示屏幕文字' : '隐藏屏幕文字');
+    }
+    try {
+      localStorage.setItem(TEXT_HIDDEN_STORAGE_KEY, this.textHidden ? '1' : '0');
+    } catch {
+      // 忽略本地存储异常
+    }
+  }
+
+  _toggleTextHidden() {
+    this._applyTextHidden(!this.textHidden);
+    this.sound?.playSfx?.('theme');
+  }
+
   _scrollBrand(direction) {
     if (!this.brandGroup) return;
     const amount = Math.max(180, Math.round(this.brandGroup.clientWidth * 0.62));
@@ -890,16 +1050,12 @@ export class Controls {
       if (!this.hintEl || this.hintEl.classList.contains('is-toast')) return;
       const compact = this.experience.mobile || this.viewportW <= 820;
       if (this.experience.carDisplay) {
-        this.hintEl.textContent = this.shared
-          ? '单指旋转 · 双指缩放 · 点击撒星光/照片 · 底部切换场景与车标'
-          : '单指旋转 · 双指缩放 · 点击撒星光 · 底部切换场景与车标';
+        this.hintEl.textContent = '单指旋转 · 双指缩放 · 点击撒星光 · 底部切换场景与车标';
       } else if (compact) {
-        this.hintEl.textContent = this.shared
-          ? '单指旋转 · 双指缩放 · 点击撒星光/照片'
-          : '单指旋转 · 双指缩放 · 点击撒星光';
+        this.hintEl.textContent = '单指旋转 · 双指缩放 · 点击撒星光';
       } else {
         this.hintEl.textContent =
-          '拖拽旋转 · 滚轮缩放 · 点击撒星光/照片 · 空格暂停 · 底部切换场景与车标';
+          '拖拽旋转 · 滚轮缩放 · 点击撒星光 · 空格暂停 · 底部切换场景与车标';
       }
     };
     this._updateHintText();
@@ -991,6 +1147,9 @@ export class Controls {
       // 忽略本地存储异常
     }
     this.experience.setAtmosphere(atmosphereId);
+    const savedTheme = this._loadTheme(atmosphereId);
+    const defaultTheme = getAtmosphere(atmosphereId).themeId;
+    if (savedTheme && savedTheme !== defaultTheme) this.experience.setTheme(savedTheme);
     this.sound?.setAtmosphere?.(atmosphereId);
     this.fx?.setAtmosphere?.(atmosphereId, getAtmosphere(atmosphereId).fxColors);
     this.savedGreeting = this._loadGreeting(atmosphereId);
@@ -1001,11 +1160,13 @@ export class Controls {
     this.blessing = this._loadBlessing(atmosphereId);
     this._preloadBlessingFonts(this.blessing);
     this.applyAtmosphereUI();
+    this.syncThemeUI();
+    this.syncDeliveryLogoUI();
     this.syncSoundUI();
     this._syncGreetingVisibility();
     this.sound?.playSfx?.('theme');
     const sceneToasts = {
-      newyear: '跨年烟花已点亮 · 抬头看夜空',
+      newyear: '新年烟花已点亮 · 抬头看夜空',
       meteor: '流星雨降临 · 记得闭眼许愿',
       birthday: '生日派对已点亮 · 记得许愿',
       delivery: '提车大吉 · 一路平安',
@@ -1390,9 +1551,20 @@ export class Controls {
     if (this.btnSettings) this.btnSettings.setAttribute('aria-expanded', String(next));
   }
 
+  _revealFullscreenExit() {
+    if (!document.body.classList.contains('is-fullscreen')) return;
+    document.body.classList.add('fullscreen-ui-visible');
+    window.clearTimeout(this._fullscreenUiTimer);
+    this._fullscreenUiTimer = window.setTimeout(() => {
+      document.body.classList.remove('fullscreen-ui-visible');
+    }, 4200);
+  }
+
   syncFullscreenUI() {
     const active = Boolean(getFullscreenElement());
     document.body.classList.toggle('is-fullscreen', active);
+    window.clearTimeout(this._fullscreenUiTimer);
+    document.body.classList.remove('fullscreen-ui-visible');
     if (active) this.setSettingsOpen(false);
     if (this.btnFull) {
       this.btnFull.classList.toggle('active', active);
@@ -1533,13 +1705,6 @@ export class Controls {
     } else if (k === 'i') {
       this.experience.replayIntro();
       this.syncModeUI();
-    } else if (k === 'g') {
-      if (this.experience.photoWall.hasVisiblePhotos()) {
-        this.experience.grabNearestPhoto(0, 0);
-        this.syncModeUI();
-      } else {
-        this.openPhotoModal();
-      }
     } else if (k === 'f') {
       this._toggleFullscreen();
     } else if (k === 'h') {
@@ -1611,7 +1776,7 @@ export class Controls {
     });
 
     this.btnCam?.addEventListener('click', () => {
-      this.handController.toggle();
+      this.handController?.toggle();
       this.setSettingsOpen(false);
     });
 
@@ -1620,7 +1785,7 @@ export class Controls {
     });
 
     this.btnCamClose?.addEventListener('click', () => {
-      this.handController.stop();
+      this.handController?.stop();
     });
 
     this.btnPhotos?.addEventListener('click', () => this.openPhotoModal());
@@ -1737,6 +1902,16 @@ export class Controls {
     document.addEventListener('webkitfullscreenchange', () => this.syncFullscreenUI());
     this.btnToolbarHide?.addEventListener('click', () => this.setToolbarHidden(true));
     this.btnToolbarShow?.addEventListener('click', () => this.setToolbarHidden(false));
+    this.btnTextHide?.addEventListener('click', () => this._toggleTextHidden());
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (!document.body.classList.contains('is-fullscreen')) return;
+        if (event.target?.closest?.('#btn-fullscreen-exit')) return;
+        this._revealFullscreenExit();
+      },
+      { passive: true }
+    );
     this.btnSound?.addEventListener('click', () => this.sound?.toggle());
     this.btnMusicNext?.addEventListener('click', () => this._switchTrack());
 

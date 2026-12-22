@@ -42,7 +42,8 @@ export function setupMobileLandscape(button, toolbarButton, mobile, hideToolbar 
   if (!mobile) return;
   const portrait = window.matchMedia('(orientation: portrait)');
   let enabled = false;
-  let entryPosition = portrait.matches ? 'intro' : null;
+  // 不再在开场时弹出巨大的横屏按钮；横屏入口保留在设置面板中。
+  let entryPosition = null;
   let playing = false;
   let controlsHidden = false;
   let fullscreenOwned = false;
@@ -117,12 +118,6 @@ export function setupMobileLandscape(button, toolbarButton, mobile, hideToolbar 
   portrait.addEventListener('change', sync);
 
   sync();
-  if (portrait.matches) {
-    timer = window.setTimeout(() => {
-      entryPosition = 'corner';
-      sync();
-    }, 4000);
-  }
 
   return { setPlaying, toggleControls };
 }

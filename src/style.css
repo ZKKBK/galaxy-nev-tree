@@ -1271,9 +1271,139 @@ option {
   text-align: center;
 }
 
-.settings-credit strong {
-  color: rgba(var(--accent-rgb), 0.72);
+.settings-credit .credit-project {
+  color: rgba(var(--accent-rgb), 0.86);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+}
+
+.settings-credit .credit-dev {
+  margin-top: 3px;
+  color: rgba(255, 246, 232, 0.56);
+}
+
+.settings-credit .credit-dev strong {
+  color: rgba(255, 248, 236, 0.82);
   font-weight: 600;
+}
+
+.settings-credit .credit-original {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: rgba(255, 246, 232, 0.26);
+  font: 500 9.5px/1.7 var(--font-ui);
+  letter-spacing: 0.04em;
+}
+
+.settings-credit .credit-original strong {
+  color: inherit;
+  font-weight: 600;
+}
+
+.douyin-link {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--accent-rgb), 0.42);
+  color: rgba(var(--accent-rgb), 0.92);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  vertical-align: 1px;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.douyin-link:hover {
+  background: rgba(var(--accent-rgb), 0.14);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.theme-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.theme-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 247, 237, 0.72);
+  font: 500 10.5px/1.25 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+
+.theme-dot {
+  flex: 0 0 auto;
+  width: 23px;
+  height: 23px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--swatch-a), var(--swatch-b));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+.theme-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.theme-swatch:hover {
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.09);
+}
+
+.theme-swatch:active {
+  transform: scale(0.97);
+}
+
+.theme-swatch.active {
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.66);
+  background: rgba(var(--accent-rgb), 0.15);
+  box-shadow: 0 8px 22px rgba(var(--accent-rgb), 0.1);
+}
+
+body.text-hidden .hero-copy,
+body.text-hidden .hint,
+body.text-hidden .deck-label,
+body.text-hidden .atmo-text,
+body.text-hidden .brand-name {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition-duration: 0.18s !important;
+}
+
+body.text-hidden .orbe-link,
+body.text-hidden .orb-link {
+  display: none !important;
+}
+
+body.text-hidden .landscape-toggle {
+  display: none !important;
+}
+
+body.text-hidden .fullscreen-exit span {
+  display: none;
+}
+
+body.text-hidden .fullscreen-exit {
+  padding: 0 12px;
 }
 
 .photo-badge {
@@ -3087,4 +3217,54 @@ body.gesture-active .settings-panel {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   background: rgba(10, 9, 18, 0.9);
+}
+
+/* ───────────────────────── 全屏退出按钮（默认隐藏，点击屏幕后底部居中显示） ───────────────────────── */
+
+body.is-fullscreen .fullscreen-exit {
+  display: none;
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: max(18px, calc(var(--view-safe-bottom, 0px) + 16px));
+  height: 40px;
+  padding: 0 15px 0 12px;
+  transform: translateX(-50%);
+  z-index: 60;
+}
+
+body.is-fullscreen.fullscreen-ui-visible .fullscreen-exit {
+  display: inline-flex;
+}
+
+body.is-fullscreen .fullscreen-exit:active {
+  transform: translateX(-50%) scale(0.95);
+}
+
+/* ───────────────────────── 资源优化：低端设备 / 车机 ───────────────────────── */
+
+body.car-display .orb-btn,
+body.car-display .orb-link,
+body.car-display .chrome-restore,
+body.car-display .control-deck,
+body.car-display .settings-panel,
+body.car-display .settings-backdrop,
+body.car-display .fullscreen-exit {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.car-display .orb-btn,
+body.car-display .control-deck,
+body.car-display .settings-panel {
+  background-color: rgba(8, 7, 14, 0.86);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.car-display .orb-btn,
+  body.car-display .control-deck,
+  body.car-display .settings-panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }

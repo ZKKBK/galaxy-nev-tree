@@ -3,7 +3,7 @@
   "private": true,
   "version": "2.1.0",
   "author": "抖音 @克比克（二次开发）｜Vvxxx1223（原作者）",
-  "description": "星驰银河：13 款新能源品牌车标、圣诞/跨年/春节/流星雨/生日/提车/纪念日/求婚表白八种独立 3D 场景与自定义文案，纯静态可部署 GitHub Pages",
+  "description": "星驰银河：19 款新能源品牌车标、圣诞/新年/春节/流星雨/生日/提车/纪念日/求婚表白八种独立 3D 场景与自定义文案，纯静态可部署 GitHub Pages",
   "type": "module",
   "scripts": {
     "dev": "vite",

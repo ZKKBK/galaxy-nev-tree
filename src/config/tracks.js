@@ -128,7 +128,7 @@ export const CHRISTMAS_TRACKS = [
   },
 ];
 
-// 二次开发：跨年、春节、流星雨氛围的专属歌单（继续使用 8 步一小节的钟琴 + Warm Pad 合成器）
+// 二次开发：新年、春节、流星雨氛围的专属歌单（继续使用 8 步一小节的钟琴 + Warm Pad 合成器）
 const NEW_YEAR_TRACKS = [
   {
     id: 'newYearOverture',

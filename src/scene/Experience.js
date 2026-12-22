@@ -116,11 +116,16 @@ export class Experience {
     }
 
     this.quality = 'medium';
+    // 自适应分辨率：帧率持续偏低时逐级降低内部渲染分辨率，画面构图与特效不变。
+    this.resolutionScale = 1;
+    this.lowFpsElapsed = 0;
     this.atmosphereId = 'christmas';
     this.brandId = 'none';
+    this.deliveryLogoMode = 'mark';
     this.targetSnow = ATMOSPHERES.christmas.snow;
     this.snowAmount = this.targetSnow;
     this.showTreeSculpture = true;
+    this.shootingStarsEnabled = true;
     this.themeId = ATMOSPHERES.christmas.themeId;
     this.targetTheme = THEMES[this.themeId];
 
@@ -360,6 +365,8 @@ export class Experience {
   setQuality(qualityId) {
     const preset = QUALITY_PRESETS[qualityId] || QUALITY_PRESETS.medium;
     this.quality = preset.id;
+    this.resolutionScale = 1;
+    this.lowFpsElapsed = 0;
     const scale = this.mobile ? preset.scaleMobile : preset.scaleDesktop;
     const t0 = performance.now();
     const count = this.treeParticles.rebuild(scale, preset.sizeBoost);
@@ -374,12 +381,22 @@ export class Experience {
     });
   }
 
-  setTheme(themeId) {
+  setTheme(themeId, { rebuildSculpture = true } = {}) {
     if (!THEMES[themeId]) return;
     this.themeId = themeId;
     this.targetTheme = THEMES[themeId];
     this.photoWall.setThemeAccent(this.targetTheme.accent);
     this.brandLogo?.setAccent(this.targetTheme.accent);
+    if (rebuildSculpture && this.atmosphereId && this.sceneSculpture?.active) {
+      const atmosphere = ATMOSPHERES[this.atmosphereId];
+      if (atmosphere && (atmosphere.centerpiece || 'tree') !== 'tree') {
+        this.sceneSculpture.setScene(atmosphere, this.targetTheme, {
+          mobile: this.mobile,
+          brandId: this.brandId,
+          logoMode: this.deliveryLogoMode,
+        });
+      }
+    }
     this._emitStatus();
   }
 
@@ -388,7 +405,11 @@ export class Experience {
     const atmosphere = ATMOSPHERES[atmosphereId];
     if (!atmosphere) return;
     this.atmosphereId = atmosphere.id;
-    this.setTheme(atmosphere.themeId);
+    this.setTheme(atmosphere.themeId, { rebuildSculpture: false });
+    this.shootingStarsEnabled = atmosphere.shootingStars !== false;
+    if (this.shootingStars) {
+      for (const star of this.shootingStars) star.mesh.visible = this.shootingStarsEnabled;
+    }
     this.targetSnow = atmosphere.snow;
     if (immediate) {
       this.snowAmount = this.targetSnow;
@@ -397,7 +418,11 @@ export class Experience {
     const usesTree = (atmosphere.centerpiece || 'tree') === 'tree';
     this.showTreeSculpture = usesTree;
     this.treeParticles.setTreeShapeVisible(usesTree);
-    this.sceneSculpture?.setScene(atmosphere, this.targetTheme, { mobile: this.mobile });
+    this.sceneSculpture?.setScene(atmosphere, this.targetTheme, {
+      mobile: this.mobile,
+      brandId: this.brandId,
+      logoMode: this.deliveryLogoMode,
+    });
     this.brandLogo?.setAccent(atmosphere.logoAccent || atmosphere.accent || this.targetTheme.accent);
     this._emitStatus();
   }
@@ -411,8 +436,29 @@ export class Experience {
       : this.targetTheme.accent;
     this.brandLogo?.setBrand(brand.id, accent);
     this.treeParticles.setTopperReplaced(brand.id !== 'none');
+    const atmosphere = ATMOSPHERES[this.atmosphereId];
+    if (atmosphere && (atmosphere.centerpiece || 'tree') === 'logo' && this.sceneSculpture?.active) {
+      this.sceneSculpture.setScene(atmosphere, this.targetTheme, {
+        mobile: this.mobile,
+        brandId: this.brandId,
+        logoMode: this.deliveryLogoMode,
+      });
+    }
     this._emitStatus();
     return this.brandId;
+  }
+
+  setDeliveryLogoMode(mode, { rebuild = true } = {}) {
+    this.deliveryLogoMode = mode === 'wordmark' ? 'wordmark' : 'mark';
+    const atmosphere = ATMOSPHERES[this.atmosphereId];
+    if (rebuild && atmosphere && (atmosphere.centerpiece || 'tree') === 'logo' && this.sceneSculpture?.active) {
+      this.sceneSculpture.setScene(atmosphere, this.targetTheme, {
+        mobile: this.mobile,
+        brandId: this.brandId,
+        logoMode: this.deliveryLogoMode,
+      });
+    }
+    return this.deliveryLogoMode;
   }
 
   setMode(mode) {
@@ -929,6 +975,10 @@ export class Experience {
       maxDim = Math.min(maxDim, this.mobile ? 760 : 1280);
     }
 
+    if (this.resolutionScale < 0.999) {
+      dpr *= this.resolutionScale;
+      maxDim = Math.max(480, Math.round(maxDim * this.resolutionScale));
+    }
     let w = Math.max(1, Math.round(cssW * dpr));
     let h = Math.max(1, Math.round(cssH * dpr));
     const capScale = Math.min(1, maxDim / Math.max(w, h));
@@ -1110,6 +1160,10 @@ export class Experience {
     const tick = (now) => {
       if (!this.active) return;
       this.rafId = requestAnimationFrame(tick);
+      if (document.hidden) {
+        this.lastTs = 0;
+        return;
+      }
 
       const dt = this.lastTs ? Math.min((now - this.lastTs) / 1000, 0.08) : 0.016;
       this.lastTs = now;
@@ -1178,8 +1232,12 @@ export class Experience {
         pixelScale,
       });
       this.sparkBurst.update(dt, pixelScale);
-      for (const star of this.shootingStars) {
-        star.update(dt, this.camera, this.introProgress, this.lerpState.ribbonColor);
+      if (this.shootingStarsEnabled) {
+        for (const star of this.shootingStars) {
+          star.update(dt, this.camera, this.introProgress, this.lerpState.ribbonColor);
+        }
+      } else {
+        for (const star of this.shootingStars) star.mesh.visible = false;
       }
       this.photoWall.update(
         dt,
@@ -1204,6 +1262,17 @@ export class Experience {
         this.currentFps = Math.round((this.fpsFrames * 1000) / fpsElapsed);
         this.fpsFrames = 0;
         this.fpsWindowStart = now;
+        // 连续 2.5 秒低于 28fps 时降低一档内部渲染分辨率（最低 60%），优先保证操作跟手。
+        if (this.currentFps > 0 && this.currentFps < 28) {
+          this.lowFpsElapsed += fpsElapsed / 1000;
+          if (this.lowFpsElapsed >= 2.5 && this.resolutionScale > 0.61) {
+            this.resolutionScale = Math.max(0.6, this.resolutionScale * 0.86);
+            this.lowFpsElapsed = 0;
+            this._resize();
+          }
+        } else {
+          this.lowFpsElapsed = 0;
+        }
         this._emitStatus();
       }
     };

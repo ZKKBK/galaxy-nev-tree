@@ -17,7 +17,7 @@ const mixRgb = (rgb, target, amount) => rgb.map((value, index) => Math.round(val
 
 /**
  * 氛围特效层：叠加在 WebGL 星河之上、界面之下。
- * 圣诞：金色星尘；跨年：自动烟花；春节：烟花 + 灯笼 + 金箔花瓣；流星雨：密集流星；
+ * 圣诞：金色星尘；新年：自动烟花；春节：烟花 + 灯笼 + 金箔花瓣；流星雨：密集流星；
  * 生日：气球 + 彩带纸屑；提车：两侧礼花筒彩带礼花；纪念日：上浮爱心；
  * 求婚：玫瑰花瓣 + 细碎星芒（与无限符号主造型配合）。
  */
@@ -34,6 +34,7 @@ export class FestivalFX {
     this.dpr = 1;
     this.elapsed = 0;
     this.last = 0;
+    this.lastDraw = 0;
     this.raf = 0;
     this.paused = false;
     this.reduced = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -85,7 +86,8 @@ export class FestivalFX {
     this.mobile = width <= 820;
     this.width = width;
     this.height = height;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile ? 1.25 : 1.5);
+    // 2D 特效本身是柔光/粒子，最高 1x 即可保持观感，同时显著降低手机与车机的高分屏填充压力。
+    const dpr = Math.min(window.devicePixelRatio || 1, 1);
     this.dpr = dpr;
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
@@ -119,7 +121,7 @@ export class FestivalFX {
     this._seed();
     this._layoutStatic();
     if ((this.effect === 'fireworks' || this.effect === 'lanterns') && this.width > 10 && this.height > 10) {
-      // 切换到的瞬间先放两枚，让跨年与春节的烟花立刻有回应。
+      // 切换到的瞬间先放两枚，让新年与春节的烟花立刻有回应。
       this._spawnRocket(this.width, this.height);
       this._spawnRocket(this.width, this.height, 0.18);
     }
@@ -156,16 +158,19 @@ export class FestivalFX {
     }
 
     if (this.effect === 'lanterns') {
-      const count = this.mobile ? 14 : 34;
-      this.petals = Array.from({ length: count }, (_, i) => this._makePetal(true, i));
+      // 春节不再飘落金箔叶子，改为更醒目的悬浮「福」字。
+      this.petals = [];
       this.glyphs = this.mobile
-        ? []
+        ? [
+            { x: 0.88, y: 0.52, size: 52, phase: 0.4, speed: 0.09, alpha: 0.18 },
+            { x: 0.1, y: 0.64, size: 40, phase: 2.1, speed: 0.07, alpha: 0.14 },
+          ]
         : [
-            { x: 0.93, y: 0.55, size: 62, phase: 0.4, speed: 0.09, alpha: 0.14 },
-            { x: 0.065, y: 0.7, size: 48, phase: 2.1, speed: 0.07, alpha: 0.11 },
-            { x: 0.82, y: 0.36, size: 38, phase: 4.2, speed: 0.06, alpha: 0.09 },
+            { x: 0.93, y: 0.55, size: 74, phase: 0.4, speed: 0.09, alpha: 0.18 },
+            { x: 0.065, y: 0.7, size: 58, phase: 2.1, speed: 0.07, alpha: 0.14 },
+            { x: 0.82, y: 0.36, size: 46, phase: 4.2, speed: 0.06, alpha: 0.11 },
           ];
-      // 春节场景同样需要烟花：初始化烟花状态，绘制时与灯笼、花瓣叠加。
+      // 春节场景保留烟花，与灯笼、福字叠加；居中主造型使用三维福字粒子。
       this.sparks = [];
       this.rockets = [];
       this.flares = [];
@@ -184,9 +189,14 @@ export class FestivalFX {
     }
 
     if (this.effect === 'partyRibbons') {
-      this.ribbons = Array.from({ length: this.mobile ? 28 : 60 }, () => this._makeRibbon(true));
-      this.confetti = Array.from({ length: this.mobile ? 42 : 90 }, () => this._makeConfetto(true));
-      this.glints = Array.from({ length: this.mobile ? 12 : 26 }, () => this._makeGlint());
+      // 提车场景：保留礼花纸屑和星点，不再向上升起彩带流。
+      this.ribbons = [];
+      this.confetti = Array.from({ length: this.mobile ? 34 : 68 }, () => {
+        const piece = this._makeConfetto(true);
+        piece.shape = 'rect';
+        return piece;
+      });
+      this.glints = Array.from({ length: this.mobile ? 10 : 20 }, () => this._makeGlint());
     }
 
     if (this.effect === 'hearts') {
@@ -230,6 +240,10 @@ export class FestivalFX {
     const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     if (document.hidden || this.paused || !this.ctx) return;
+    // 2D 叠加层降帧：环境粒子 30fps，烟花类 45fps；WebGL 主场景仍保持 60fps。
+    const targetFps = this.effect === 'fireworks' || this.effect === 'lanterns' ? 45 : 30;
+    if (now - this.lastDraw < 1000 / targetFps - 1) return;
+    this.lastDraw = now;
     this.elapsed += dt;
     const ctx = this.ctx;
     const W = this.width;
@@ -803,33 +817,6 @@ export class FestivalFX {
       this._drawLantern(ctx, rightX, Math.max(58, H * 0.07), scale * 0.94, swayB, -1);
     }
 
-    // 金箔花瓣与红金纸屑
-    for (const petal of this.petals) {
-      petal.x += (petal.vx + Math.sin(time * petal.sway + petal.phase) * 0.02) * dt * 60;
-      petal.y += petal.vy * dt * 60;
-      petal.rot += petal.vr * dt;
-      if (petal.y > 1.08) {
-        petal.y = -0.06;
-        petal.x = Math.random();
-      }
-      if (petal.x < -0.06) petal.x = 1.06;
-      else if (petal.x > 1.06) petal.x = -0.06;
-      const x = petal.x * W;
-      const y = petal.y * H;
-      const flicker = 0.72 + 0.28 * Math.sin(time * 2.4 * petal.speed + petal.phase);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(petal.rot);
-      ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(time * petal.speed + petal.phase)));
-      ctx.globalAlpha = petal.alpha * flicker;
-      ctx.fillStyle = petal.color;
-      ctx.shadowColor = petal.color;
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, petal.size, petal.size * petal.aspect, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
     ctx.restore();
   }
 
@@ -951,11 +938,11 @@ export class FestivalFX {
     this._drawStars(ctx, W, H, 1);
     const time = this.elapsed;
     const mobile = this.mobile;
-    const rate = this.reduced ? 2.5 : mobile ? 7.5 : 16;
+    const rate = this.reduced ? 2.2 : mobile ? 6.5 : 13;
     this.meteorSpawn += dt * rate;
     while (this.meteorSpawn >= 1) {
       this.meteorSpawn -= 1;
-      if (this.meteors.length < (mobile ? 42 : 90)) this._spawnMeteor(W, H);
+      if (this.meteors.length < (mobile ? 34 : 72)) this._spawnMeteor(W, H);
     }
 
     ctx.save();
@@ -1027,7 +1014,8 @@ export class FestivalFX {
   _spawnMeteor(W, H) {
     const big = Math.random() < 0.1;
     const angle = (Math.PI * 0.72) + rand(-0.11, 0.11);
-    const speed = (big ? rand(560, 760) : rand(720, 1280)) * (this.mobile ? 0.82 : 1);
+    // 流星速度整体放慢约一半，让拖尾与滑落更从容。
+    const speed = (big ? rand(290, 470) : rand(380, 760)) * (this.mobile ? 0.84 : 1);
     const vx = Math.cos(angle) * speed;
     const vy = Math.sin(angle) * speed;
     const length = big ? rand(300, 440) : rand(110, 250);
@@ -1190,7 +1178,8 @@ export class FestivalFX {
   _burst(x, y, rocket) {
     const mobile = this.mobile;
     const count = (mobile ? 52 : 94) + Math.floor(Math.random() * (mobile ? 24 : 44));
-    const base = Math.min(this.width, this.height) * (mobile ? 0.095 : 0.126) * rocket.size;
+    // 与圣诞树入场星爆量级对齐：把烟花绽开半径提升到原来的约 1.75 倍。
+    const base = Math.min(this.width, this.height) * (mobile ? 0.18 : 0.22) * rocket.size;
     const style = rocket.style;
     this.flares.push({
       x,

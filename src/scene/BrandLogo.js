@@ -137,7 +137,8 @@ export class BrandLogo {
 
     const [vx, vy, vw, vh] = brand.mark.viewBox;
     // 只展示车标图形本身：不绘制品牌英文名、分隔线等附加元素。
-    const box = { x: 162, y: 84, w: 700, h: 420 };
+    // 统一以蔚来徽标缩放 70% 后的视觉高度作为基准，所有品牌徽标共用同一高度盒。
+    const box = { x: 162, y: 153, w: 700, h: 294 };
     const scale = Math.min(box.w / vw, box.h / vh);
     const drawW = vw * scale;
     const drawH = vh * scale;
@@ -189,7 +190,8 @@ export class BrandLogo {
     if (mobile !== this._mobile) {
       this._mobile = mobile;
     }
-    this._baseY = this._mobile ? 10.12 : 10.8;
+    // 车标整体下移，贴近圣诞树顶（其余场景仍保持独立顶部徽标）。
+    this._baseY = this._mobile ? 9.9 : 10.35;
 
     let target = 0;
     if (active && treeVisible) {

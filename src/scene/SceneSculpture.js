@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getNewYearTarget } from '../config/atmospheres.js';
+import { BRAND_NONE, getBrand } from '../config/brands.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
@@ -13,8 +14,10 @@ uniform float u_time;
 uniform float u_pixelScale;
 uniform float u_sizeBoost;
 uniform float u_appear;
+uniform float u_gather;
 
 attribute vec3 aColor;
+attribute vec3 aScatter;
 attribute float aSize;
 attribute float aPhase;
 attribute float aSpark;
@@ -25,7 +28,17 @@ out float v_spark;
 out float v_gain;
 
 void main() {
-  vec3 p = position;
+  // 提车徽标粒子：先分散成星云，再旋转汇聚成车标；其他中心造型始终处于汇聚完成状态。
+  float gather = smoothstep(0.0, 1.0, u_gather);
+  float swirl = (1.0 - gather) * (1.35 + sin(aPhase * 2.1) * 0.45);
+  float cs = cos(swirl);
+  float sn = sin(swirl);
+  vec3 scattered = vec3(
+    aScatter.x * cs - aScatter.z * sn,
+    aScatter.y,
+    aScatter.x * sn + aScatter.z * cs
+  );
+  vec3 p = mix(scattered, position, gather);
   p.x += sin(u_time * 0.42 + aPhase * 3.1) * 0.035;
   p.y += cos(u_time * 0.36 + aPhase * 2.3) * 0.045;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -216,6 +229,85 @@ function drawCakeCanvas() {
   return { canvas, worldW: 6.8, worldH: 6.8, centerY: 5.62, thickness: 0.58, sizeBase: 0.07, sparkChance: 0.11 };
 }
 
+function drawFuCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 900;
+  canvas.height = 900;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 640px "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "Noto Serif SC", serif';
+  ctx.fillText('福', canvas.width / 2, canvas.height / 2 + 22);
+  // 细圆环让福字像一枚悬浮的金印。
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 22;
+  ctx.beginPath();
+  ctx.arc(canvas.width / 2, canvas.height / 2, 382, 0, TAU);
+  ctx.stroke();
+  return { canvas, worldW: 6.4, worldH: 6.4, centerY: 5.86, thickness: 0.72, sizeBase: 0.072, sparkChance: 0.15 };
+}
+
+function drawCarBadgeCanvas(ctx, size) {
+  ctx.save();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = size * 0.055;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size * 0.39, 0, TAU);
+  ctx.stroke();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = size * 0.042;
+  ctx.beginPath();
+  ctx.moveTo(size * 0.29, size * 0.54);
+  ctx.lineTo(size * 0.34, size * 0.4);
+  ctx.lineTo(size * 0.45, size * 0.35);
+  ctx.lineTo(size * 0.55, size * 0.35);
+  ctx.lineTo(size * 0.66, size * 0.4);
+  ctx.lineTo(size * 0.71, size * 0.54);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(size * 0.5, size * 0.5, size * 0.075, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLogoCanvas(brandId, logoMode = 'mark') {
+  const brand = getBrand(brandId);
+  if (logoMode === 'wordmark') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 560;
+    const ctx = canvas.getContext('2d');
+    const wordmark = brand && brand.id !== 'none' ? (brand.wordmark || brand.nameEn) : 'NEW CAR';
+    fittedText(ctx, wordmark || 'NEW CAR', canvas.width, canvas.height);
+    return { canvas, worldW: 8.0, worldH: 3.72, centerY: 5.92, thickness: 0.55, sizeBase: 0.065, sparkChance: 0.12 };
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 820;
+  canvas.height = 820;
+  const ctx = canvas.getContext('2d');
+  if (!brand || brand.id === 'none' || !brand.mark) {
+    drawCarBadgeCanvas(ctx, canvas.width);
+    return { canvas, worldW: 7.0, worldH: 7.0, centerY: 5.85, thickness: 0.72, sizeBase: 0.07, sparkChance: 0.12 };
+  }
+  ctx.fillStyle = '#ffffff';
+  const [vx, vy, vw, vh] = brand.mark.viewBox;
+  const target = canvas.width * 0.86;
+  const scale = Math.min(target / vw, target / vh);
+  const ox = (canvas.width - vw * scale) / 2 - vx * scale;
+  const oy = (canvas.height - vh * scale) / 2 - vy * scale;
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(scale, scale);
+  for (const pathData of brand.mark.paths) {
+    const path = new Path2D(pathData.d);
+    ctx.fill(path, pathData.evenOdd ? 'evenodd' : 'nonzero');
+  }
+  ctx.restore();
+  return { canvas, worldW: 7.2, worldH: 7.2, centerY: 5.85, thickness: 0.72, sizeBase: 0.07, sparkChance: 0.12 };
+}
+
 function drawCarCanvas() {
   const canvas = document.createElement('canvas');
   canvas.width = 960;
@@ -362,6 +454,7 @@ export class SceneSculpture {
       u_pixelScale: { value: 500 },
       u_sizeBoost: { value: 1.0 },
       u_appear: { value: 0 },
+      u_gather: { value: 1.0 },
       u_densityNormalizer: { value: 1.06 },
     };
     this.material = new THREE.ShaderMaterial({
@@ -386,18 +479,23 @@ export class SceneSculpture {
     this._capture = false;
     this._palette = null;
     this._color = new THREE.Vector3(0, 0, 0);
+    this.gatherEnabled = false;
+    this.gatherElapsed = 0;
+    this.gatherDuration = 2.6;
   }
 
   setCapture(active) {
     this._capture = Boolean(active);
   }
 
-  setScene(atmosphere, theme, { mobile = false } = {}) {
+  setScene(atmosphere, theme, { mobile = false, brandId = 'none', logoMode = 'mark' } = {}) {
     const centerpiece = atmosphere?.centerpiece || 'tree';
     if (!atmosphere || centerpiece === 'tree') {
       this.active = false;
       this.sceneId = 'tree';
       this.appearance = 0;
+      this.gatherEnabled = false;
+      this.uniforms.u_gather.value = 1;
       this.group.visible = false;
       return;
     }
@@ -405,6 +503,9 @@ export class SceneSculpture {
     this.sceneId = atmosphere.id;
     this._palette = theme?.palette || null;
     this.appearance = 0;
+    this.gatherEnabled = centerpiece === 'logo';
+    this.gatherElapsed = 0;
+    this.uniforms.u_gather.value = this.gatherEnabled ? 0 : 1;
     this.group.visible = false;
     const count = mobile ? 3300 : 5800;
     if (centerpiece === 'year') this._buildCanvasShape(drawYearCanvas(), count, (nx) => this._yearRole(nx));
@@ -413,6 +514,8 @@ export class SceneSculpture {
     else if (centerpiece === 'car') this._buildCanvasShape(drawCarCanvas(), count, (nx, ny) => this._carRole(nx, ny));
     else if (centerpiece === 'heart') this._buildCanvasShape(drawHeartCanvas(), count, (nx, ny) => this._heartRole(nx, ny));
     else if (centerpiece === 'infinity') this._buildCanvasShape(drawInfinityCanvas(), count, (nx, ny) => this._infinityRole(nx, ny));
+    else if (centerpiece === 'fu') this._buildCanvasShape(drawFuCanvas(), count, (nx, ny) => this._fuRole(nx, ny));
+    else if (centerpiece === 'logo') this._buildCanvasShape(drawLogoCanvas(brandId || 'none', logoMode), count, (nx, ny) => this._logoRole(nx, ny));
     else if (centerpiece === 'fireworks') this._buildFireworks(count);
     else {
       this.active = false;
@@ -451,6 +554,18 @@ export class SceneSculpture {
     return pickWeighted([[0, 0.34], [4, 0.28], [1, 0.2], [2, 0.18]]);
   }
 
+  _logoRole(nx, ny) {
+    const center = Math.hypot(nx - 0.5, ny - 0.5);
+    if (center < 0.2) return pickWeighted([[0, 0.44], [4, 0.3], [2, 0.26]]);
+    return pickWeighted([[1, 0.36], [0, 0.26], [3, 0.2], [2, 0.18]]);
+  }
+
+  _fuRole(nx, ny) {
+    const center = Math.hypot(nx - 0.5, ny - 0.5);
+    if (center < 0.18) return pickWeighted([[0, 0.46], [2, 0.3], [4, 0.24]]);
+    return pickWeighted([[1, 0.36], [3, 0.26], [0, 0.22], [2, 0.16]]);
+  }
+
   _infinityRole(nx, ny) {
     const center = Math.hypot(nx - 0.5, ny - 0.5);
     if (center < 0.16) return pickWeighted([[2, 0.56], [0, 0.44]]);
@@ -477,12 +592,18 @@ export class SceneSculpture {
     const sizes = new Float32Array(n);
     const phases = new Float32Array(n);
     const sparks = new Float32Array(n);
+    const scatter = new Float32Array(n * 3);
     const color = this._color;
     for (let i = 0; i < n; i++) {
       const point = points[i];
       positions[i * 3] = point.x;
       positions[i * 3 + 1] = point.y - centerY;
       positions[i * 3 + 2] = point.z;
+      const angle = Math.random() * TAU;
+      const radius = 6.2 + Math.random() * 9.8;
+      scatter[i * 3] = Math.cos(angle) * radius;
+      scatter[i * 3 + 1] = (Math.random() - 0.5) * 10.5;
+      scatter[i * 3 + 2] = Math.sin(angle) * radius * 0.78;
       this._colorForRole(point.role, point.gain, color);
       colors[i * 3] = color.x;
       colors[i * 3 + 1] = color.y;
@@ -492,6 +613,7 @@ export class SceneSculpture {
       sparks[i] = point.spark ? 1 : 0;
     }
     this.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    this.geometry.setAttribute('aScatter', new THREE.BufferAttribute(scatter, 3));
     this.geometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
     this.geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     this.geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
@@ -638,6 +760,17 @@ export class SceneSculpture {
     if (this._capture) target = this.active ? 1 : 0;
     const ease = snap || this._capture ? 1 : 1 - Math.exp(-Math.max(0, dt) * 6.5);
     this.appearance += (target - this.appearance) * ease;
+
+    if (this.gatherEnabled) {
+      if (snap || this._capture) {
+        this.gatherElapsed = this.gatherDuration;
+      } else if (this.appearance > 0.008) {
+        this.gatherElapsed = Math.min(this.gatherDuration, this.gatherElapsed + Math.max(0, dt));
+      }
+      this.uniforms.u_gather.value = smooth(this.gatherElapsed / this.gatherDuration);
+    } else {
+      this.uniforms.u_gather.value = 1;
+    }
 
     const visible = this.active && this.appearance > 0.004;
     this.group.visible = visible;

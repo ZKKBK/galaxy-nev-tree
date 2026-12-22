@@ -63,12 +63,15 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
     assert.ok(effects.has(effect), `missing effect ${effect}`);
   }
   assert.equal(ATMOSPHERES.christmas.centerpiece, 'tree');
-  assert.equal(ATMOSPHERES.spring.centerpiece, 'fireworks');
+  assert.equal(ATMOSPHERES.spring.centerpiece, 'fu');
   assert.equal(ATMOSPHERES.delivery.fx, 'partyRibbons');
   assert.equal(ATMOSPHERES.newyear.centerpiece, 'year');
   assert.equal(ATMOSPHERES.meteor.centerpiece, 'moon');
   assert.equal(ATMOSPHERES.birthday.centerpiece, 'cake');
-  assert.equal(ATMOSPHERES.delivery.centerpiece, 'car');
+  assert.equal(ATMOSPHERES.delivery.centerpiece, 'logo');
+  assert.equal(ATMOSPHERES.spring.shootingStars, false);
+  assert.equal(ATMOSPHERES.delivery.shootingStars, false);
+  assert.equal(ATMOSPHERES.birthday.shootingStars, false);
   assert.equal(ATMOSPHERES.anniversary.centerpiece, 'heart');
   assert.equal(ATMOSPHERES.proposal.centerpiece, 'infinity');
   assert.equal(ATMOSPHERES.proposal.fx, 'petals');
@@ -123,19 +126,22 @@ test('spring festival and meteor shower chips follow the calendar', () => {
   assert.equal(formatAtmosphereChip('proposal', winter), '以爱之名 · 共赴余生');
 });
 
-test('brand switcher ships thirteen mainstream NEV brands plus the default no-logo option', () => {
+test('brand switcher ships nineteen mainstream NEV brands plus the default no-logo option', () => {
   assert.deepEqual(BRAND_ORDER, [
     'zeekr', 'nio', 'xpeng', 'liAuto', 'xiaomi',
-    'byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely', 'tesla',
+    'byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely',
+    'galaxy', 'lynkco', 'onvo', 'firefly', 'fangchengbao', 'hima', 'tesla',
   ]);
   assert.equal(BRAND_NONE.id, 'none');
   assert.equal(getBrand(undefined).id, 'none');
   const names = BRAND_ORDER.map((id) => BRANDS[id].name);
-  assert.deepEqual(names, ['极氪', '蔚来', '小鹏', '理想', '小米', '比亚迪', '问界', '零跑', '深蓝', '阿维塔', '岚图', '吉利', '特斯拉']);
-  for (const id of ['byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely']) {
+  assert.deepEqual(names, ['极氪', '蔚来', '小鹏', '理想', '小米', '比亚迪', '问界', '零跑', '深蓝', '阿维塔', '岚图', '吉利', '银河', '领克', '乐道', '萤火虫', '方程豹', '鸿蒙智行', '特斯拉']);
+  for (const id of ['byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely', 'galaxy', 'lynkco', 'onvo', 'firefly', 'fangchengbao', 'hima']) {
     assert.ok(BRANDS[id], `missing new brand ${id}`);
     assert.ok(BRANDS[id].accent.startsWith('#'));
   }
+  assert.equal(BRANDS.deepal.mark.paths.length, 1, '深蓝只保留图形徽标，不带文字');
+  assert.equal(BRANDS.avatr.mark.paths.length, 1, '阿维塔只保留图形徽标，不带文字');
 
   for (const id of BRAND_ORDER) {
     const brand = BRANDS[id];
