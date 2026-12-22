@@ -1424,30 +1424,11 @@ option {
 
 body.text-hidden .hero-copy,
 body.text-hidden .hint,
-body.text-hidden .deck-label,
-body.text-hidden .atmo-text,
-body.text-hidden .brand-name {
+body.text-hidden .festival-art-name {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
   transition-duration: 0.18s !important;
-}
-
-body.text-hidden .orbe-link,
-body.text-hidden .orb-link {
-  display: none !important;
-}
-
-body.text-hidden .landscape-toggle {
-  display: none !important;
-}
-
-body.text-hidden .fullscreen-exit span {
-  display: none;
-}
-
-body.text-hidden .fullscreen-exit {
-  padding: 0 12px;
 }
 
 .photo-badge {
@@ -3922,10 +3903,12 @@ body[data-greeting-font="cn"] .greeting {
 .brand-picker-title { font-size: 13px; margin: 6px 8px 12px; }
 .brand-picker-trigger[aria-expanded="true"] .brand-picker-chevron { transform: rotate(180deg); }
 body:is(.toolbar-hidden,.playback-controls-hidden,.intro-pending) .hero-edit-btn,
-body.text-hidden :is(.wordmark,.brand-picker-name,.atmo-text,.festival-label),
 body.shared-mode :is(.brand-picker,#btn-solar-terms,.control-deck) { display: none; }
-body.text-hidden #btn-solar-terms { width: 40px; padding: 0; }
-body.text-hidden .brand-picker-trigger { padding-inline: 10px; }
+.hero-eyebrow,
+.hero-meta {
+  display: none !important;
+}
+
 .hero-eyebrow {
   font-size: 12px;
   letter-spacing: .17em;
@@ -4109,6 +4092,272 @@ body .control-deck.scenes-only {
 body.landscape-rotated .hero-copy { width: calc(34 * var(--view-w)); }
 body.landscape-rotated .scenes-only .atmosphere-group { grid-template-columns: repeat(8,minmax(0,1fr)); }
 body.landscape-rotated .scenes-only .atmo-btn { height: 48px; flex-direction: column; gap: 2px; }
+/* 提车场景：居中祝福大字（可切换为品牌 Logo 粒子）。 */
+.delivery-blessing {
+  position: fixed;
+  top: 47%;
+  left: 50%;
+  z-index: 3;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(92vw, 1320px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 0 26px rgba(255, 255, 255, 0.14));
+}
+
+body.delivery-text-mode .delivery-blessing {
+  display: flex;
+}
+
+body.delivery-text-mode .hero-copy {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.delivery-blessing-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.02em;
+  white-space: nowrap;
+  transform-origin: center;
+  animation: deliveryLineFloat 5.6s ease-in-out infinite alternate;
+}
+
+.delivery-blessing-line:nth-child(2) {
+  margin-top: -0.08em;
+  animation-duration: 6.4s;
+  animation-direction: alternate-reverse;
+}
+
+.delivery-blessing-line.is-empty {
+  display: none;
+}
+
+.delivery-char {
+  display: inline-block;
+  color: transparent;
+  font-family: "Long Cang", "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", cursive;
+  font-size: var(--delivery-char-size, clamp(64px, 10vw, 164px));
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: 0;
+  background: linear-gradient(148deg, var(--char-a, #ffd978) 0%, var(--char-b, #ff9cbf) 50%, var(--char-c, #8fe8ff) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  opacity: 0;
+  animation: deliveryCharIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.delivery-blessing-line:nth-child(1) .delivery-char:nth-child(odd) {
+  transform: rotate(-2.2deg) translateY(-0.02em);
+}
+
+.delivery-blessing-line:nth-child(1) .delivery-char:nth-child(even) {
+  transform: rotate(1.1deg) translateY(0.025em);
+}
+
+.delivery-blessing-line:nth-child(2) .delivery-char:nth-child(odd) {
+  transform: rotate(1.8deg) translateY(0.02em);
+}
+
+.delivery-blessing-line:nth-child(2) .delivery-char:nth-child(even) {
+  transform: rotate(-1.4deg) translateY(-0.015em);
+}
+
+@keyframes deliveryCharIn {
+  0% {
+    opacity: 0;
+    filter: blur(9px);
+    translate: 0 0.24em;
+    scale: 1.18;
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes deliveryLineFloat {
+  from {
+    transform: translateY(-4px) rotate(-1.4deg);
+  }
+  to {
+    transform: translateY(5px) rotate(-0.5deg);
+  }
+}
+
+body.text-hidden .delivery-blessing {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.delivery-center-mode-btn {
+  justify-content: center;
+}
+
+.delivery-text-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.delivery-text-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: rgba(255, 246, 232, 0.66);
+  font: 500 11px/1.2 var(--font-ui);
+}
+
+.delivery-text-fields input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  color: #fff7ed;
+  background: rgba(255, 255, 255, 0.05);
+  outline: none;
+  font: 500 14px/1.2 var(--font-cn);
+  letter-spacing: 0.04em;
+}
+
+.delivery-text-fields input:focus {
+  border-color: rgba(var(--accent-rgb), 0.7);
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+@media (max-width: 620px) {
+  .delivery-blessing {
+    top: 45%;
+    width: 96vw;
+  }
+
+  .delivery-text-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 节日场景：二维节日主视觉 + 大字，不再使用 3D 粒子名字圆环。 */
+.festival-art {
+  position: fixed;
+  top: 48%;
+  left: 54%;
+  z-index: 3;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(46vw, 660px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+body.festival-art-mode .festival-art {
+  display: flex;
+}
+
+.festival-art::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(42vw, 560px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.2), rgba(var(--accent-rgb), 0.05) 42%, transparent 68%);
+  filter: blur(10px);
+}
+
+.festival-art-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.festival-art-icon svg {
+  display: block;
+  width: min(17vw, 218px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.16)) drop-shadow(0 14px 28px rgba(0, 0, 0, 0.3));
+  animation: festivalIconFloat 5.6s ease-in-out infinite alternate;
+}
+
+.festival-art-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.02em;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.festival-art-char {
+  display: inline-block;
+  color: transparent;
+  font-family: "Long Cang", "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", cursive;
+  font-size: clamp(58px, 8vw, 128px);
+  font-weight: 400;
+  line-height: 0.98;
+  background: linear-gradient(148deg, var(--char-a, #ffe2a0) 0%, var(--char-b, #ff9cc4) 50%, var(--char-c, #8fe8ff) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.18));
+  opacity: 0;
+  animation: deliveryCharIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.festival-art-mode .greeting,
+body.festival-art-mode .hero-subtitle {
+  display: none !important;
+}
+
+@keyframes festivalIconFloat {
+  from { transform: translateY(-6px) rotate(-1.2deg); }
+  to { transform: translateY(7px) rotate(1.2deg); }
+}
+
+@media (max-width: 860px) {
+  .festival-art {
+    top: 46%;
+    left: 50%;
+    width: 86vw;
+  }
+
+  .festival-art::before {
+    width: min(80vw, 430px);
+  }
+
+  .festival-art-icon svg {
+    width: min(36vw, 180px);
+  }
+
+  .festival-art-char {
+    font-size: clamp(56px, 19vw, 106px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .delivery-blessing-line,
+  .delivery-char,
+  .festival-art-char {
+    animation: none;
+    opacity: 1;
+  }
+  .festival-art-icon svg {
+    animation: none;
+  }
   .topbar *, .control-deck *, .settings-panel, .hero-copy * { transition: none; }
 }

@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="description" content="星驰银河：可在极氪、蔚来、小鹏、理想、小米、比亚迪、问界、零跑、深蓝、阿维塔、岚图、吉利、银河、领克、乐道、萤火虫、方程豹、鸿蒙智行、特斯拉 19 款新能源车标间切换（默认无车标）；圣诞、新年、春节、流星雨、生日、提车、纪念日、求婚表白八种场景与情人节/七夕/中秋等 12 个特别节日场景各有独立 3D 造型与专属特效，并可自定义主副标题、第二行开关与字号。纯静态，可一键部署到 GitHub Pages。" />
+  <meta name="description" content="星驰银河：可在极氪、蔚来、小鹏、理想、小米、比亚迪、问界、零跑、深蓝、阿维塔、岚图、吉利、银河、领克、乐道、萤火虫、方程豹、鸿蒙智行、特斯拉以及宝马、奥迪、大众、丰田、保时捷等 45 个品牌车标间切换（默认无车标）；圣诞、新年、春节、流星雨、生日、提车、纪念日、求婚表白八种场景与情人节/七夕/中秋等 12 个特别节日场景各有独立 3D 造型与专属特效，并可自定义主副标题、第二行开关与字号。纯静态，可一键部署到 GitHub Pages。" />
   <meta name="author" content="二次开发：抖音 @克比克；原作者：Vvxxx1223" />
   <title>星驰银河 抖音@克比克</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090810'/%3E%3Cpath d='M32 9l6.7 16.3L55 32l-16.3 6.7L32 55l-6.7-16.3L9 32l16.3-6.7z' fill='%23f6d48a'/%3E%3Ccircle cx='32' cy='32' r='3.4' fill='%23fff'/%3E%3C/svg%3E" />
@@ -17,6 +17,14 @@
   <canvas id="scene" aria-label="3D 星河粒子树交互画布" tabindex="0"></canvas>
   <canvas id="fx-layer" aria-hidden="true"></canvas>
   <div class="scene-vignette" aria-hidden="true"></div>
+  <div id="delivery-blessing" class="delivery-blessing" aria-hidden="true">
+    <div id="delivery-blessing-line1" class="delivery-blessing-line"></div>
+    <div id="delivery-blessing-line2" class="delivery-blessing-line"></div>
+  </div>
+  <div id="festival-art" class="festival-art" aria-hidden="true">
+    <div id="festival-art-icon" class="festival-art-icon"></div>
+    <div id="festival-art-name" class="festival-art-name"></div>
+  </div>
 
   <header class="topbar">
     <div class="wordmark">
@@ -30,7 +38,7 @@
     <div id="brand-picker" class="brand-picker">
       <button id="btn-brand-picker" class="brand-picker-trigger" type="button" aria-expanded="false" aria-controls="brand-picker-menu" aria-label="打开车型车标菜单">
         <span id="brand-picker-mark" class="brand-picker-mark" aria-hidden="true"></span>
-        <span id="brand-picker-name" class="brand-picker-name">无车标</span>
+        <span id="brand-picker-name" class="brand-picker-name">选择车标</span>
         <svg class="brand-picker-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
       </button>
       <div id="brand-picker-menu" class="brand-picker-menu hidden" role="group" aria-label="车型车标">
@@ -208,6 +216,25 @@
             <option value="high">精细</option>
           </select>
         </label>
+      </section>
+
+      <section class="settings-group settings-accordion">
+        <div class="group-title">提车中心</div>
+        <div class="setting-grid">
+          <button id="btn-delivery-mode-text" class="setting-btn delivery-center-mode-btn" type="button" data-delivery-mode="text" aria-pressed="true">祝福大字</button>
+          <button id="btn-delivery-mode-logo" class="setting-btn delivery-center-mode-btn" type="button" data-delivery-mode="logo" aria-pressed="false">品牌车标</button>
+        </div>
+        <div class="delivery-text-fields">
+          <label>
+            <span>第一行</span>
+            <input id="input-delivery-line1" type="text" maxlength="8" value="新车落地" placeholder="例如：新车落地" autocomplete="off" />
+          </label>
+          <label>
+            <span>第二行</span>
+            <input id="input-delivery-line2" type="text" maxlength="8" value="大吉大利" placeholder="例如：大吉大利" autocomplete="off" />
+          </label>
+        </div>
+        <p class="setting-note">祝福大字模式显示居中书法字与烟花；品牌车标模式跟随页面右上角车型车标选择。</p>
       </section>
 
       <section class="settings-group settings-status">

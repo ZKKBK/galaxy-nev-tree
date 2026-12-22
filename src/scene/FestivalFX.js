@@ -132,6 +132,12 @@ export class FestivalFX {
       this._spawnRocket(this.width, this.height);
       this._spawnRocket(this.width, this.height, 0.18);
     }
+    if (this.atmosphereId === 'delivery' && this.width > 10 && this.height > 10) {
+      // 提车场景切换时先点亮几枚彩色烟花，配合祝福大字。
+      this._spawnRocket(this.width, this.height, 0);
+      this._spawnRocket(this.width, this.height, 0.14);
+      this._spawnRocket(this.width, this.height, 0.28);
+    }
   }
 
   _seed() {
@@ -667,6 +673,7 @@ export class FestivalFX {
   _drawPartyRibbons(ctx, dt, W, H) {
     const time = this.elapsed;
     const minDim = Math.min(W, H);
+    if (this.atmosphereId === 'delivery') this._drawFireworks(ctx, dt, W, H);
     this._drawStars(ctx, W, H, 0.66);
 
     // 两侧礼花筒口的柔和闪光
@@ -1104,7 +1111,8 @@ export class FestivalFX {
   _drawFireworks(ctx, dt, W, H) {
     const time = this.elapsed;
     const mobile = this.mobile;
-    const maxRockets = mobile ? 3 : 6;
+    const delivery = this.atmosphereId === 'delivery';
+    const maxRockets = delivery ? (mobile ? 5 : 9) : (mobile ? 3 : 6);
 
     // 新年场景：10 秒倒计时 → 2.5 秒年份 → 6 秒烟花秀，循环播放。
     let autoFireworks = true;
@@ -1126,10 +1134,12 @@ export class FestivalFX {
     if (autoFireworks) {
       this.fireworkSpawn -= dt;
       if (this.fireworkSpawn <= 0) {
-        this.fireworkSpawn = this.reduced ? rand(2.6, 4.0) : mobile ? rand(0.95, 1.75) : rand(0.48, 0.98);
+        this.fireworkSpawn = delivery
+          ? (this.reduced ? rand(1.6, 2.6) : mobile ? rand(0.55, 1.0) : rand(0.28, 0.58))
+          : (this.reduced ? rand(2.6, 4.0) : mobile ? rand(0.95, 1.75) : rand(0.48, 0.98));
         if (this.rockets.length < maxRockets) {
           this._spawnRocket(W, H);
-          if (!mobile && !this.reduced && Math.random() < 0.34) this._spawnRocket(W, H, 0.12);
+          if (!mobile && !this.reduced && Math.random() < (delivery ? 0.45 : 0.34)) this._spawnRocket(W, H, 0.12);
         }
       }
     }

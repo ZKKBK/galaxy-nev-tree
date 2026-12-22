@@ -8,6 +8,7 @@ import {
 import { BRANDS, BRAND_NONE, BRAND_ORDER, brandMarkSvg, getBrand } from '../config/brands.js';
 import { ATMOSPHERE_THEME_ORDER, THEME_ORDER, THEMES } from '../config/themes.js';
 import { FESTIVALS } from '../config/festivals.js';
+import { FESTIVAL_ART } from '../config/festivalArt.js';
 import { CLOUD_SHARE_ENABLED } from '../config/supabase.js';
 import { normalizeImageFile } from '../storage/PhotoStore.js';
 import { MAX_SHARE_PHOTOS, treeShareUrl } from '../storage/TreeShare.js';
@@ -30,6 +31,17 @@ const BLESSING_STORAGE_KEY = 'galaxy_tree_blessing';
 const THEME_STORAGE_PREFIX = 'galaxy_tree_theme:';
 const TEXT_HIDDEN_STORAGE_KEY = 'galaxy_tree_text_hidden';
 const DELIVERY_LOGO_STORAGE_KEY = 'galaxy_tree_delivery_logo_mode';
+const DELIVERY_CENTER_STORAGE_KEY = 'galaxy_tree_delivery_center_mode';
+const DELIVERY_TEXT_STORAGE_KEY = 'galaxy_tree_delivery_text';
+const DELIVERY_TEXT_DEFAULTS = ['新车落地', '大吉大利'];
+const DELIVERY_CHAR_PALETTES = [
+  ['#ffd978', '#ff9cbf', '#8fe8ff'],
+  ['#ff7ac8', '#ffd36b', '#8cffc1'],
+  ['#8fe8ff', '#bd9bff', '#ffe36e'],
+  ['#ff9d6b', '#ff7ac8', '#d5b3ff'],
+  ['#ffe36e', '#8cffc1', '#8fe8ff'],
+  ['#bd9bff', '#ffdf9c', '#ff8fb8'],
+];
 const THEME_PICKER_ORDER = [...THEME_ORDER, ...ATMOSPHERE_THEME_ORDER];
 const TITLE_SIZE_MIN = 28;
 const TITLE_SIZE_MAX = 160;
@@ -86,10 +98,12 @@ export class Controls {
     this.atmosphereId = sharedTree
       ? (ATMOSPHERES[sharedTree.atmosphereId] ? sharedTree.atmosphereId : atmosphereForTheme(sharedTree.themeId))
       : this._loadAtmosphere();
+    this.deliveryCenterMode = this._loadDeliveryCenterMode();
+    this.deliveryCenterLines = this._loadDeliveryCenterLines();
     this.brandId = sharedTree
       ? (BRANDS[sharedTree.brandId] ? sharedTree.brandId : 'none')
       : this._loadBrand();
-    if (!sharedTree && this.atmosphereId === 'delivery' && this.brandId === 'none') {
+    if (!sharedTree && this.atmosphereId === 'delivery' && this.brandId === 'none' && this.deliveryCenterMode === 'logo') {
       this.brandId = 'zeekr';
       try { localStorage.setItem(BRAND_STORAGE_KEY, 'zeekr'); } catch { /* 忽略本地存储异常 */ }
     }
@@ -107,6 +121,20 @@ export class Controls {
     this.themeButtons = new Map();
     this.deliveryLogoGroup = document.getElementById('delivery-logo-group');
     this.deliveryLogoButtons = new Map();
+    this.deliveryBlessing = document.getElementById('delivery-blessing');
+    this.deliveryBlessingLineEls = [
+      document.getElementById('delivery-blessing-line1'),
+      document.getElementById('delivery-blessing-line2'),
+    ].filter(Boolean);
+    this.deliveryModeButtons = [...document.querySelectorAll('.delivery-center-mode-btn')];
+    this.deliveryLineInputs = [
+      document.getElementById('input-delivery-line1'),
+      document.getElementById('input-delivery-line2'),
+    ].filter(Boolean);
+    this.festivalArt = document.getElementById('festival-art');
+    this.festivalArtIcon = document.getElementById('festival-art-icon');
+    this.festivalArtName = document.getElementById('festival-art-name');
+    this.experience.setDeliveryCenterMode?.(this.atmosphereId === 'delivery' ? this.deliveryCenterMode : 'logo');
     // 提车场景统一使用图形车标，不再提供英文文字车标。
     this.deliveryLogoMode = 'mark';
     this.experience.setDeliveryLogoMode?.('mark', { rebuild: false });
@@ -244,6 +272,7 @@ export class Controls {
     this._initAtmosphereTabs();
     this._initBrandTiles();
     this._initBrandPicker();
+    this._initDeliveryCenter();
     this._initThemeSwatches();
     this._initDeliveryLogoButtons();
     this._initSolarTerms();
@@ -256,6 +285,7 @@ export class Controls {
       this.fitFrame = requestAnimationFrame(() => this._applyTitleSize());
     };
     window.addEventListener('resize', refit);
+    window.addEventListener('resize', () => this._layoutDeliveryTextSize());
     document.fonts?.addEventListener?.('loadingdone', refit);
     this._initSettingsAccordion();
     if (this.settingsPanel) {
@@ -282,6 +312,7 @@ export class Controls {
     this.syncBrandUI();
     this.syncThemeUI();
     this.syncDeliveryLogoUI();
+    this.syncDeliveryCenterUI();
     this.syncRotateUI();
     this.syncModeUI();
     this.syncFullscreenUI();
@@ -1088,6 +1119,141 @@ export class Controls {
     }
   }
 
+  _loadDeliveryCenterMode() {
+    try {
+      return localStorage.getItem(DELIVERY_CENTER_STORAGE_KEY) === 'logo' ? 'logo' : 'text';
+    } catch {
+      return 'text';
+    }
+  }
+
+  _loadDeliveryCenterLines() {
+    try {
+      const raw = localStorage.getItem(DELIVERY_TEXT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return [0, 1].map((index) => String(parsed[index] ?? DELIVERY_TEXT_DEFAULTS[index]).slice(0, 8));
+        }
+      }
+    } catch {
+      // 忽略本地存储异常
+    }
+    return [...DELIVERY_TEXT_DEFAULTS];
+  }
+
+  _saveDeliveryCenterLines() {
+    try {
+      localStorage.setItem(DELIVERY_TEXT_STORAGE_KEY, JSON.stringify(this.deliveryCenterLines));
+    } catch {
+      // 忽略本地存储异常
+    }
+  }
+
+  _initDeliveryCenter() {
+    for (const btn of this.deliveryModeButtons) {
+      btn.addEventListener('click', () => this.switchDeliveryCenterMode(btn.dataset.deliveryMode));
+    }
+    this.deliveryLineInputs.forEach((input, index) => {
+      input.value = this.deliveryCenterLines[index] || '';
+      input.addEventListener('input', () => {
+        this.deliveryCenterLines[index] = input.value.slice(0, 8);
+        this._saveDeliveryCenterLines();
+        this._renderDeliveryText();
+      });
+    });
+    this._renderDeliveryText();
+  }
+
+  _renderDeliveryText() {
+    if (!this.deliveryBlessing) return;
+    const lines = [0, 1].map((index) => String(this.deliveryCenterLines[index] ?? ''));
+    lines.forEach((text, lineIndex) => {
+      const el = this.deliveryBlessingLineEls[lineIndex];
+      if (!el) return;
+      el.innerHTML = '';
+      el.classList.toggle('is-empty', !text);
+      [...text].forEach((char, index) => {
+        const span = document.createElement('span');
+        span.className = 'delivery-char';
+        const palette = DELIVERY_CHAR_PALETTES[(index + lineIndex * 2) % DELIVERY_CHAR_PALETTES.length];
+        span.style.setProperty('--char-a', palette[0]);
+        span.style.setProperty('--char-b', palette[1]);
+        span.style.setProperty('--char-c', palette[2]);
+        span.style.animationDelay = `${lineIndex * 130 + index * 65}ms`;
+        span.textContent = char === ' ' ? '\u00a0' : char;
+        el.appendChild(span);
+      });
+    });
+    this._layoutDeliveryTextSize();
+  }
+
+  _renderFestivalArt(atmosphere) {
+    if (!this.festivalArt) return;
+    const palette = Array.isArray(atmosphere.fxColors) && atmosphere.fxColors.length
+      ? atmosphere.fxColors
+      : ['#fff3d6'];
+    this.festivalArt.style.setProperty('--art-a', palette[0] || '#fff3d6');
+    this.festivalArt.style.setProperty('--art-b', palette[1] || palette[0] || '#ffd37a');
+    this.festivalArt.style.setProperty('--art-c', palette[2] || palette[0] || '#8fe8ff');
+    this.festivalArt.style.setProperty('--art-d', palette[3] || palette[1] || '#ff9d6b');
+    if (this.festivalArtIcon) this.festivalArtIcon.innerHTML = FESTIVAL_ART[atmosphere.id] || '';
+    if (!this.festivalArtName) return;
+    const name = atmosphere.festivalName || atmosphere.name || '';
+    this.festivalArtName.innerHTML = '';
+    [...name].forEach((char, index) => {
+      const span = document.createElement('span');
+      span.className = 'festival-art-char';
+      span.style.setProperty('--char-a', palette[index % palette.length]);
+      span.style.setProperty('--char-b', palette[(index + 1) % palette.length]);
+      span.style.setProperty('--char-c', palette[(index + 2) % palette.length]);
+      span.style.animationDelay = `${index * 85}ms`;
+      span.textContent = char;
+      this.festivalArtName.appendChild(span);
+    });
+  }
+
+  _layoutDeliveryTextSize() {
+    if (!this.deliveryBlessing) return;
+    const lines = [0, 1].map((index) => String(this.deliveryCenterLines[index] ?? ''));
+    const maxChars = Math.max(1, ...lines.map((line) => [...line].length));
+    const width = window.innerWidth || 1440;
+    const height = window.innerHeight || 900;
+    const size = Math.max(40, Math.min(164, (width * 0.88) / (maxChars * 1.05), height * 0.26));
+    this.deliveryBlessing.style.setProperty('--delivery-char-size', `${size}px`);
+  }
+
+  syncDeliveryCenterUI() {
+    for (const btn of this.deliveryModeButtons) {
+      const active = btn.dataset.deliveryMode === this.deliveryCenterMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+    this.deliveryLineInputs.forEach((input, index) => {
+      if (document.activeElement !== input) input.value = this.deliveryCenterLines[index] || '';
+    });
+    this._layoutDeliveryTextSize();
+  }
+
+  switchDeliveryCenterMode(mode) {
+    if (this.shared) return;
+    const next = mode === 'logo' ? 'logo' : 'text';
+    if (next === this.deliveryCenterMode) return;
+    this.deliveryCenterMode = next;
+    try {
+      localStorage.setItem(DELIVERY_CENTER_STORAGE_KEY, next);
+    } catch {
+      // 忽略本地存储异常
+    }
+    if (this.atmosphereId === 'delivery' && next === 'logo' && this.brandId === 'none') {
+      this.switchBrand('zeekr');
+    }
+    this.syncDeliveryCenterUI();
+    this.applyAtmosphereUI();
+    this.sound?.playSfx?.('theme');
+    this._showToast(next === 'text' ? '提车中心：祝福大字' : '提车中心：品牌车标', 2200);
+  }
+
   _initDeliveryLogoButtons() {
     for (const btn of this.deliveryLogoGroup?.querySelectorAll('[data-logo-mode]') || []) {
       const mode = btn.dataset.logoMode === 'wordmark' ? 'wordmark' : 'mark';
@@ -1306,6 +1472,13 @@ export class Controls {
     document.body.dataset.atmosphere = atmosphere.id;
     document.body.dataset.greetingFont = atmosphere.greetingFont || 'script';
     document.body.classList.toggle('solar-mode', Boolean(atmosphere.solar));
+    const deliveryTextMode = atmosphere.id === 'delivery' && this.deliveryCenterMode === 'text';
+    document.body.classList.toggle('delivery-text-mode', deliveryTextMode);
+    this.experience.setDeliveryCenterMode?.(deliveryTextMode ? 'text' : 'logo');
+    if (deliveryTextMode) this._renderDeliveryText();
+    const festivalArtMode = Boolean(atmosphere.festival);
+    document.body.classList.toggle('festival-art-mode', festivalArtMode);
+    if (festivalArtMode) this._renderFestivalArt(atmosphere);
     this._syncDefaultTitle();
     if (atmosphere.solar) document.body.dataset.season = atmosphere.season;
     else delete document.body.dataset.season;
@@ -1332,7 +1505,7 @@ export class Controls {
     const activeBrand = getBrand(this.brandId);
     if (this.brandPickerMark) this.brandPickerMark.innerHTML = brandMarkSvg(activeBrand, 'brand-mark');
     this.brandPickerTrigger?.setAttribute('aria-label', '选择车标，当前为' + activeBrand.name);
-    if (this.brandPickerName) this.brandPickerName.textContent = this.brandId === 'none' ? '无车标' : activeBrand.name;
+    if (this.brandPickerName) this.brandPickerName.textContent = this.brandId === 'none' ? '选择车标' : activeBrand.name;
     for (const [id, btn] of this.brandPickerButtons) {
       const active = id === this.brandId;
       btn.classList.toggle('active', active);
@@ -1356,7 +1529,7 @@ export class Controls {
       // 忽略本地存储异常
     }
     // 提车默认显示车型 Logo，而不是通用汽车图形。
-    if (atmosphereId === 'delivery' && this.brandId === 'none') {
+    if (atmosphereId === 'delivery' && this.brandId === 'none' && this.deliveryCenterMode === 'logo') {
       this.brandId = 'zeekr';
       try {
         localStorage.setItem(BRAND_STORAGE_KEY, 'zeekr');

@@ -125,6 +125,7 @@ export class Experience {
     this.targetSnow = ATMOSPHERES.christmas.snow;
     this.snowAmount = this.targetSnow;
     this.showTreeSculpture = true;
+    this.deliveryCenterMode = 'text';
     this.solarMode = false;
     this.shootingStarsEnabled = true;
     this.themeId = ATMOSPHERES.christmas.themeId;
@@ -450,6 +451,11 @@ export class Experience {
     }
     this._emitStatus();
     return this.brandId;
+  }
+
+  setDeliveryCenterMode(mode) {
+    this.deliveryCenterMode = mode === 'logo' ? 'logo' : 'text';
+    return this.deliveryCenterMode;
   }
 
   setDeliveryLogoMode(mode, { rebuild = true } = {}) {
@@ -1234,7 +1240,9 @@ export class Experience {
         scatter: this.scatterFactor,
         introProgress: this.introProgress,
         countdownVisibility: this.treeParticles.topperVisibility,
-        treeVisible: !(this.photoFireworks.hasPhotos && !this.fireworkCountdown),
+        treeVisible:
+          !(this.photoFireworks.hasPhotos && !this.fireworkCountdown) &&
+          !(this.atmosphereId === 'delivery' && this.deliveryCenterMode === 'text'),
         camera: this.camera,
         pixelScale,
       });

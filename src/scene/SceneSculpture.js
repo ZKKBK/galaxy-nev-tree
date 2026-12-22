@@ -573,7 +573,8 @@ function drawLogoCanvas(brandId, logoMode = 'mark') {
   }
   ctx.fillStyle = '#ffffff';
   const [vx, vy, vw, vh] = brand.mark.viewBox;
-  const target = canvas.width * 0.86;
+  const markScale = Number.isFinite(brand.markScale) ? brand.markScale : 1;
+  const target = canvas.width * 0.86 * markScale;
   const scale = Math.min(target / vw, target / vh);
   const ox = (canvas.width - vw * scale) / 2 - vx * scale;
   const oy = (canvas.height - vh * scale) / 2 - vy * scale;
@@ -581,6 +582,7 @@ function drawLogoCanvas(brandId, logoMode = 'mark') {
   ctx.translate(ox, oy);
   ctx.scale(scale, scale);
   for (const pathData of brand.mark.paths) {
+    if (pathData.particle === false) continue;
     const path = new Path2D(pathData.d);
     ctx.fill(path, pathData.evenOdd ? 'evenodd' : 'nonzero');
   }

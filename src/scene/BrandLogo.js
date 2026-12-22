@@ -139,7 +139,8 @@ export class BrandLogo {
     // 只展示车标图形本身：不绘制品牌英文名、分隔线等附加元素。
     // 统一以蔚来徽标缩放 70% 后的视觉高度作为基准，所有品牌徽标共用同一高度盒。
     const box = { x: 162, y: 153, w: 700, h: 294 };
-    const scale = Math.min(box.w / vw, box.h / vh);
+    const markScale = Number.isFinite(brand.markScale) ? brand.markScale : 1;
+    const scale = Math.min(box.w / vw, box.h / vh) * markScale;
     const drawW = vw * scale;
     const drawH = vh * scale;
     const offsetX = box.x + (box.w - drawW) / 2;
@@ -164,8 +165,8 @@ export class BrandLogo {
 
       // 白色主体
       ctx.save();
-      ctx.fillStyle = '#fffdf8';
-      ctx.shadowColor = 'rgba(255, 255, 255, 0.95)';
+      ctx.fillStyle = item.fill || '#fffdf8';
+      ctx.shadowColor = item.fill || 'rgba(255, 255, 255, 0.95)';
       ctx.shadowBlur = 14;
       if (item.evenOdd) ctx.fill(path, 'evenodd');
       else ctx.fill(path);

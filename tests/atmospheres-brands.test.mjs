@@ -129,16 +129,24 @@ test('spring festival and meteor shower chips follow the calendar', () => {
   assert.equal(formatAtmosphereChip('proposal', winter), '以爱之名 · 共赴余生');
 });
 
-test('brand switcher ships nineteen mainstream NEV brands plus the default no-logo option', () => {
-  assert.deepEqual(BRAND_ORDER, [
+test('brand switcher ships mainstream domestic NEV and global brands plus the default no-logo option', () => {
+  assert.deepEqual(BRAND_ORDER.slice(0, 19), [
     'zeekr', 'nio', 'xpeng', 'liAuto', 'xiaomi',
     'byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely',
     'galaxy', 'lynkco', 'onvo', 'firefly', 'fangchengbao', 'hima', 'tesla',
   ]);
+  assert.ok(BRAND_ORDER.length >= 40, 'brand switcher should include added mainstream brands');
   assert.equal(BRAND_NONE.id, 'none');
   assert.equal(getBrand(undefined).id, 'none');
   const names = BRAND_ORDER.map((id) => BRANDS[id].name);
-  assert.deepEqual(names, ['极氪', '蔚来', '小鹏', '理想', '小米', '比亚迪', '问界', '零跑', '深蓝', '阿维塔', '岚图', '吉利', '银河', '领克', '乐道', '萤火虫', '方程豹', '鸿蒙智行', '特斯拉']);
+  for (const name of ['极氪', '蔚来', '小鹏', '理想', '小米', '比亚迪', '问界', '领克', '乐道', '萤火虫', '小米澎程', '智己', '欧拉', '创维', '宝马', '奥迪', '保时捷', '法拉利', '劳斯莱斯']) {
+    assert.ok(names.includes(name), `missing brand name ${name}`);
+  }
+  assert.equal(BRANDS.liAuto.markScale, 0.5);
+  assert.equal(BRANDS.galaxy.markScale, 0.5);
+  assert.equal(BRANDS.geely.markScale, 0.5);
+  assert.equal(BRANDS.onvo.markScale, 0.5);
+  assert.equal(BRANDS.fangchengbao.markScale, 0.75);
   for (const id of ['byd', 'aito', 'leapmotor', 'deepal', 'avatr', 'voyah', 'geely', 'galaxy', 'lynkco', 'onvo', 'firefly', 'fangchengbao', 'hima']) {
     assert.ok(BRANDS[id], `missing new brand ${id}`);
     assert.ok(BRANDS[id].accent.startsWith('#'));
