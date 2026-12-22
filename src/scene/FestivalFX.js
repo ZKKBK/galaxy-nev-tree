@@ -1011,11 +1011,12 @@ export class FestivalFX {
     this._drawStars(ctx, W, H, 1);
     const time = this.elapsed;
     const mobile = this.mobile;
-    const rate = this.reduced ? 1.5 : mobile ? 4.6 : 9;
+    // 流星数量比之前减少约 3/4，避免画面过于密集。
+    const rate = this.reduced ? 0.35 : mobile ? 1.1 : 2.2;
     this.meteorSpawn += dt * rate;
     while (this.meteorSpawn >= 1) {
       this.meteorSpawn -= 1;
-      if (this.meteors.length < (mobile ? 28 : 64)) this._spawnMeteor(W, H);
+      if (this.meteors.length < (mobile ? 7 : 16)) this._spawnMeteor(W, H);
     }
 
     ctx.save();
