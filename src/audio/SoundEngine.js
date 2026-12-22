@@ -1,4 +1,12 @@
 import { ATMOSPHERE_TRACKS, CHRISTMAS_TRACKS } from '../config/tracks.js';
+import { getAtmosphere } from '../config/atmospheres.js';
+
+const SOLAR_SEASON_TRACKS = {
+  spring: 'spring',
+  summer: 'birthday',
+  autumn: 'anniversary',
+  winter: 'christmas',
+};
 
 const FIREWORK_SAMPLE_BASE = './audio/fireworks/';
 const FIREWORK_SAMPLE_FILES = {
@@ -74,7 +82,9 @@ export class SoundEngine {
 
   /** 切换氛围歌单；若音乐正在播放则无缝从新歌单第一首重新开始。 */
   setAtmosphere(atmosphereId) {
-    const next = ATMOSPHERE_TRACKS[atmosphereId] || CHRISTMAS_TRACKS;
+    const atmosphere = getAtmosphere(atmosphereId);
+    const seasonTrack = atmosphere?.season ? SOLAR_SEASON_TRACKS[atmosphere.season] : null;
+    const next = ATMOSPHERE_TRACKS[atmosphereId] || ATMOSPHERE_TRACKS[seasonTrack] || CHRISTMAS_TRACKS;
     if (next === this.tracks) return this.currentTrack;
     const wasPlaying = Boolean(this.musicTimer && this.enabled && this.ctx?.state === 'running' && !this.suspendedByPage);
     this.tracks = next;

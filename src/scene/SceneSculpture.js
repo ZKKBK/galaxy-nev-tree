@@ -248,6 +248,43 @@ function drawFuCanvas() {
   return { canvas, worldW: 6.4, worldH: 6.4, centerY: 5.86, thickness: 0.72, sizeBase: 0.072, sparkChance: 0.15 };
 }
 
+function drawSolarTermCanvas(label, season) {
+  const text = String(label || '立春');
+  const canvas = document.createElement('canvas');
+  canvas.width = 720;
+  canvas.height = 920;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  ctx.lineWidth = 18;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 330, 0, TAU);
+  ctx.stroke();
+  // 四季角标：春瓣 / 夏阳 / 秋叶 / 冬雪，让每个节气印章带有季节辨识度。
+  const seasonMarks = { spring: '✿', summer: '☀', autumn: '❖', winter: '❄' };
+  ctx.font = '900 74px "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "Noto Serif SC", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(seasonMarks[season] || '✿', cx, 166);
+  ctx.font = '900 246px "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "Noto Serif SC", serif';
+  const chars = [...text].slice(0, 2);
+  if (chars.length >= 2) {
+    ctx.fillText(chars[0], cx, 356);
+    ctx.fillText(chars[1], cx, 632);
+  } else {
+    ctx.fillText(chars[0] || '春', cx, cy);
+  }
+  // 底部细细一道横线，像节气印章的落款边。
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(cx - 94, 802);
+  ctx.lineTo(cx + 94, 802);
+  ctx.stroke();
+  return { canvas, worldW: 4.9, worldH: 6.25, centerY: 5.86, thickness: 0.58, sizeBase: 0.064, sparkChance: 0.13 };
+}
+
 function drawCarBadgeCanvas(ctx, size) {
   ctx.save();
   ctx.strokeStyle = '#ffffff';
@@ -516,6 +553,7 @@ export class SceneSculpture {
     else if (centerpiece === 'infinity') this._buildCanvasShape(drawInfinityCanvas(), count, (nx, ny) => this._infinityRole(nx, ny));
     else if (centerpiece === 'fu') this._buildCanvasShape(drawFuCanvas(), count, (nx, ny) => this._fuRole(nx, ny));
     else if (centerpiece === 'logo') this._buildCanvasShape(drawLogoCanvas(brandId || 'none', logoMode), count, (nx, ny) => this._logoRole(nx, ny));
+    else if (centerpiece === 'solarTerm') this._buildCanvasShape(drawSolarTermCanvas(atmosphere.solarTerm || atmosphere.name, atmosphere.season), count, (nx, ny) => this._solarRole(nx, ny));
     else if (centerpiece === 'fireworks') this._buildFireworks(count);
     else {
       this.active = false;
@@ -564,6 +602,13 @@ export class SceneSculpture {
     const center = Math.hypot(nx - 0.5, ny - 0.5);
     if (center < 0.18) return pickWeighted([[0, 0.46], [2, 0.3], [4, 0.24]]);
     return pickWeighted([[1, 0.36], [3, 0.26], [0, 0.22], [2, 0.16]]);
+  }
+
+  _solarRole(nx, ny) {
+    const center = Math.hypot(nx - 0.5, ny - 0.5);
+    if (center < 0.18) return pickWeighted([[0, 0.4], [2, 0.34], [4, 0.26]]);
+    if (ny > 0.64) return pickWeighted([[1, 0.36], [4, 0.28], [0, 0.2], [2, 0.16]]);
+    return pickWeighted([[0, 0.3], [1, 0.22], [3, 0.18], [2, 0.2], [4, 0.1]]);
   }
 
   _infinityRole(nx, ny) {

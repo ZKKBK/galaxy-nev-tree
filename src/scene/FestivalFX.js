@@ -34,7 +34,6 @@ export class FestivalFX {
     this.dpr = 1;
     this.elapsed = 0;
     this.last = 0;
-    this.lastDraw = 0;
     this.raf = 0;
     this.paused = false;
     this.reduced = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -56,6 +55,8 @@ export class FestivalFX {
     this.rosePetals = [];
     this.glints = [];
     this.ribbons = [];
+    this.seasonParticles = [];
+    this.season = null;
 
     this._onResize = () => this.resize();
     this._onVisibility = () => {
@@ -86,8 +87,7 @@ export class FestivalFX {
     this.mobile = width <= 820;
     this.width = width;
     this.height = height;
-    // 2D 特效本身是柔光/粒子，最高 1x 即可保持观感，同时显著降低手机与车机的高分屏填充压力。
-    const dpr = Math.min(window.devicePixelRatio || 1, 1);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile ? 1.25 : 1.5);
     this.dpr = dpr;
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
@@ -99,6 +99,7 @@ export class FestivalFX {
     const atmosphere = getAtmosphere(atmosphereId);
     this.atmosphereId = atmosphere.id;
     this.effect = atmosphere.fx;
+    this.season = atmosphere.season || null;
     this.colors = colors && colors.length ? colors : atmosphere.fxColors;
     this.rgbColors = this.colors.map(hexToRgb);
     this.motes = [];
@@ -115,6 +116,7 @@ export class FestivalFX {
     this.rosePetals = [];
     this.glints = [];
     this.ribbons = [];
+    this.seasonParticles = [];
     this.meteorSpawn = 0;
     this.fireworkSpawn = 0.28;
     this.elapsed = 0;
@@ -208,6 +210,93 @@ export class FestivalFX {
       this.rosePetals = Array.from({ length: this.mobile ? 18 : 42 }, () => this._makeRosePetal(true));
       this.glints = Array.from({ length: this.mobile ? 22 : 54 }, () => this._makeGlint());
     }
+
+    if (this.effect === 'seasonal') this._seedSeason();
+  }
+
+  _seedSeason() {
+    const season = this.season || 'spring';
+    const count = this.mobile ? 34 : 66;
+    const colors = this.rgbColors.length ? this.rgbColors : [[255, 255, 255]];
+    const colorAt = () => colors[Math.floor(Math.random() * colors.length)] || [255, 255, 255];
+    this.seasonParticles = Array.from({ length: count }, () => {
+      const base = {
+        x: Math.random(),
+        y: Math.random(),
+        phase: rand(0, TAU),
+        color: colorAt(),
+        alpha: rand(0.42, 0.9),
+      };
+      if (season === 'summer') {
+        return { ...base, kind: 'firefly', size: rand(1.1, 2.6), vx: rand(-0.025, 0.025), vy: rand(-0.015, 0.02), speed: rand(0.6, 1.8), alpha: rand(0.35, 0.9) };
+      }
+      if (season === 'winter') {
+        return { ...base, kind: 'snow', size: rand(1.2, 3.6), vx: rand(-0.016, 0.016), vy: rand(0.02, 0.06), sway: rand(0.25, 0.85), speed: rand(0.4, 1.1), alpha: rand(0.38, 0.86) };
+      }
+      if (season === 'autumn') {
+        return { ...base, kind: 'leaf', size: rand(4, 9), aspect: rand(0.45, 0.7), vx: rand(-0.025, 0.02), vy: rand(0.018, 0.048), rot: rand(0, TAU), vr: rand(-1.6, 1.6), sway: rand(0.3, 1.0), speed: rand(0.7, 1.5), alpha: rand(0.5, 0.9) };
+      }
+      return { ...base, kind: 'petal', size: rand(3.2, 7.2), aspect: rand(0.4, 0.68), vx: rand(-0.02, 0.02), vy: rand(0.016, 0.042), rot: rand(0, TAU), vr: rand(-1.5, 1.5), sway: rand(0.3, 0.9), speed: rand(0.6, 1.3), alpha: rand(0.45, 0.88) };
+    });
+  }
+
+  _drawSeasonal(ctx, dt, W, H) {
+    this._drawStars(ctx, W, H, 0.62);
+    const time = this.elapsed;
+    for (const particle of this.seasonParticles) {
+      if (particle.kind === 'firefly') {
+        particle.x += (particle.vx + Math.sin(time * particle.speed + particle.phase) * 0.018) * dt;
+        particle.y += (particle.vy + Math.cos(time * particle.speed * 0.8 + particle.phase) * 0.012) * dt;
+        if (particle.y < -0.08) particle.y = 1.08;
+        if (particle.y > 1.08) particle.y = -0.08;
+      } else {
+        const fall = particle.kind === 'snow' ? 1 : particle.kind === 'leaf' ? 0.78 : 0.82;
+        particle.x += (particle.vx + Math.sin(time * (particle.speed || 0.8) + particle.phase) * (particle.sway || 0.4) * 0.02) * dt * 60;
+        particle.y += particle.vy * dt * 60 * fall;
+        particle.rot += (particle.vr || 0) * dt;
+        if (particle.y > 1.08) {
+          particle.y = -0.08;
+          particle.x = Math.random();
+        }
+      }
+      if (particle.x < -0.08) particle.x = 1.08;
+      else if (particle.x > 1.08) particle.x = -0.08;
+
+      const x = particle.x * W;
+      const y = particle.y * H;
+      const rgb = particle.color;
+      const alpha = particle.alpha;
+      if (particle.kind === 'firefly') {
+        const pulse = 0.55 + 0.45 * Math.sin(time * particle.speed * 2.2 + particle.phase);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = rgba(rgb, alpha * pulse * 0.22);
+        ctx.beginPath();
+        ctx.arc(x, y, particle.size * 4.2, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = rgba(rgb, alpha * pulse);
+        ctx.beginPath();
+        ctx.arc(x, y, particle.size, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      } else if (particle.kind === 'snow') {
+        const twinkle = 0.7 + 0.3 * Math.sin(time * particle.speed * 1.8 + particle.phase);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * twinkle})`;
+        ctx.beginPath();
+        ctx.arc(x, y, particle.size, 0, TAU);
+        ctx.fill();
+      } else {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(particle.rot || 0);
+        ctx.scale(1, particle.aspect || 0.6);
+        ctx.fillStyle = rgba(mixRgb(rgb, [255, 255, 255], particle.kind === 'petal' ? 0.24 : 0.08), alpha * 0.86);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, particle.size, particle.size * (particle.kind === 'leaf' ? 0.62 : 0.82), 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
   }
 
   _layoutStatic() {
@@ -240,10 +329,7 @@ export class FestivalFX {
     const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     if (document.hidden || this.paused || !this.ctx) return;
-    // 2D 叠加层降帧：环境粒子 30fps，烟花类 45fps；WebGL 主场景仍保持 60fps。
-    const targetFps = this.effect === 'fireworks' || this.effect === 'lanterns' ? 45 : 30;
-    if (now - this.lastDraw < 1000 / targetFps - 1) return;
-    this.lastDraw = now;
+    // 保持与 WebGL 主场景一致的逐帧 60fps 绘制，不再对 2D 特效降帧。
     this.elapsed += dt;
     const ctx = this.ctx;
     const W = this.width;
@@ -253,7 +339,8 @@ export class FestivalFX {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
 
-    if (this.effect === 'fireworks') this._drawFireworks(ctx, dt, W, H);
+    if (this.effect === 'seasonal') this._drawSeasonal(ctx, dt, W, H);
+    else if (this.effect === 'fireworks') this._drawFireworks(ctx, dt, W, H);
     else if (this.effect === 'lanterns') this._drawSpring(ctx, dt, W, H);
     else if (this.effect === 'meteors') this._drawMeteorShower(ctx, dt, W, H);
     else if (this.effect === 'confetti') this._drawBirthday(ctx, dt, W, H);

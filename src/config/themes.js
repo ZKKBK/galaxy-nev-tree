@@ -4,6 +4,8 @@
  * 宇宙背景渐变、地面薄雾、螺旋丝带色、以及界面祝福语与星光粒子色彩。
  */
 
+import { SOLAR_TERMS } from './solarTerms.js';
+
 export const THEMES = {
   pinkGold: {
     id: 'pinkGold',
@@ -332,6 +334,32 @@ export const THEMES = {
     ],
   },
 };
+
+function hexTriplet(hex) {
+  const value = String(hex || '#ffffff').replace('#', '').padEnd(6, '0').slice(0, 6);
+  return [0, 2, 4].map((index) => Number.parseInt(value.slice(index, index + 2), 16));
+}
+
+/** 24 节气共用既有四季主题的粒子调色板，只调整界面强调色与命名，保持原有光效密度。 */
+export const SOLAR_TERM_THEMES = Object.fromEntries(
+  SOLAR_TERMS.map((term) => {
+    const base = THEMES[term.baseTheme] || THEMES.classicEmerald;
+    const rgb = hexTriplet(term.accent);
+    return [
+      `solar_${term.id}`,
+      {
+        ...base,
+        id: `solar_${term.id}`,
+        name: `${term.name} · 节气`,
+        swatch: `linear-gradient(135deg, ${term.accent} 0%, ${base.accent} 100%)`,
+        accent: term.accent,
+        accentSoft: `rgba(${rgb.join(', ')}, 0.24)`,
+      },
+    ];
+  })
+);
+
+Object.assign(THEMES, SOLAR_TERM_THEMES);
 
 export const THEME_ORDER = ['classicEmerald', 'pinkGold', 'auroraIce', 'violetNebula'];
 

@@ -7,6 +7,7 @@ import {
 } from '../config/atmospheres.js';
 import { BRANDS, BRAND_NONE, BRAND_ORDER, brandMarkSvg, getBrand } from '../config/brands.js';
 import { ATMOSPHERE_THEME_ORDER, THEME_ORDER, THEMES } from '../config/themes.js';
+import { SOLAR_TERMS_BY_SEASON } from '../config/solarTerms.js';
 import { CLOUD_SHARE_ENABLED } from '../config/supabase.js';
 import { normalizeImageFile } from '../storage/PhotoStore.js';
 import { MAX_SHARE_PHOTOS, treeShareUrl } from '../storage/TreeShare.js';
@@ -96,6 +97,11 @@ export class Controls {
     this.brandGroup = document.getElementById('brand-group');
     this.brandPrev = document.getElementById('brand-prev');
     this.brandNext = document.getElementById('brand-next');
+    this.btnSolarTerms = document.getElementById('btn-solar-terms');
+    this.solarModal = document.getElementById('solar-modal');
+    this.btnSolarClose = document.getElementById('btn-solar-close');
+    this.solarBody = document.getElementById('solar-body');
+    this.solarButtons = new Map();
     this.btnSettings = document.getElementById('btn-settings');
     this.btnSettingsClose = document.getElementById('btn-settings-close');
     this.settingsPanel = document.getElementById('settings-panel');
@@ -216,6 +222,7 @@ export class Controls {
     this._initBrandTiles();
     this._initThemeSwatches();
     this._initDeliveryLogoButtons();
+    this._initSolarTerms();
     this._applyTextHidden(this._loadTextHidden());
     this._initHintText();
     this._initDeckMetrics();
@@ -896,6 +903,63 @@ export class Controls {
     }
   }
 
+  _initSolarTerms() {
+    if (!this.solarBody) return;
+    this.solarBody.innerHTML = '';
+    for (const season of SOLAR_TERMS_BY_SEASON) {
+      const section = document.createElement('section');
+      section.className = 'solar-season';
+      const heading = document.createElement('h3');
+      heading.innerHTML = `<span class="solar-season-mark">${season.title}</span><span>${season.label}</span>`;
+      section.appendChild(heading);
+      const grid = document.createElement('div');
+      grid.className = 'solar-grid';
+      for (const term of season.terms) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'solar-term-btn';
+        btn.dataset.termId = term.id;
+        btn.title = `${term.name} · ${term.subtitle}`;
+        btn.setAttribute('aria-label', `切换到${term.name}节气`);
+        btn.setAttribute('aria-pressed', 'false');
+        btn.innerHTML = `<strong>${term.name}</strong><small>${term.greeting}</small>`;
+        btn.addEventListener('click', () => {
+          this.closeSolarModal();
+          this.switchAtmosphere(term.id);
+        });
+        grid.appendChild(btn);
+        this.solarButtons.set(term.id, btn);
+      }
+      section.appendChild(grid);
+      this.solarBody.appendChild(section);
+    }
+  }
+
+  openSolarModal() {
+    if (!this.solarModal || this.shared) return;
+    this.setSettingsOpen(false);
+    this.solarModal.classList.remove('hidden');
+    this.solarModal.setAttribute('aria-hidden', 'false');
+    this.btnSolarTerms?.setAttribute('aria-expanded', 'true');
+    this.syncSolarUI();
+  }
+
+  closeSolarModal() {
+    this.solarModal?.classList.add('hidden');
+    this.solarModal?.setAttribute('aria-hidden', 'true');
+    this.btnSolarTerms?.setAttribute('aria-expanded', 'false');
+  }
+
+  syncSolarUI() {
+    const solarActive = Boolean(this._atmosphere().solar);
+    this.btnSolarTerms?.classList.toggle('active', solarActive);
+    for (const [id, btn] of this.solarButtons) {
+      const active = id === this.atmosphereId;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+
   _initDeliveryLogoButtons() {
     for (const btn of this.deliveryLogoGroup?.querySelectorAll('[data-logo-mode]') || []) {
       const mode = btn.dataset.logoMode === 'wordmark' ? 'wordmark' : 'mark';
@@ -1114,6 +1178,7 @@ export class Controls {
     document.body.dataset.atmosphere = atmosphere.id;
     if (this.atmosphereEyebrow) this.atmosphereEyebrow.textContent = atmosphere.eyebrow;
     this._updateAtmosphereChip();
+    this.syncSolarUI();
     for (const [id, btn] of this.atmosphereButtons) {
       const active = id === this.atmosphereId;
       btn.classList.toggle('active', active);
@@ -1136,6 +1201,7 @@ export class Controls {
 
   switchAtmosphere(atmosphereId) {
     if (this.shared || !ATMOSPHERES[atmosphereId] || atmosphereId === this.atmosphereId) return;
+    this.closeSolarModal();
     if (this.editingGreeting) this._finishEditGreeting(true);
     if (this.editingSubtitle) this._finishEditSubtitle(true);
     this.cancelIntroPoetry();
@@ -1656,6 +1722,10 @@ export class Controls {
         this.setSettingsOpen(false);
         return;
       }
+      if (this.solarModal && !this.solarModal.classList.contains('hidden')) {
+        this.closeSolarModal();
+        return;
+      }
       if (this.copyModal && !this.copyModal.classList.contains('hidden')) {
         this.closeCopyModal();
         return;
@@ -1894,6 +1964,11 @@ export class Controls {
       this.setSettingsOpen(false);
     });
 
+    this.btnSolarTerms?.addEventListener('click', () => this.openSolarModal());
+    this.btnSolarClose?.addEventListener('click', () => this.closeSolarModal());
+    this.solarModal?.addEventListener('click', (event) => {
+      if (event.target === this.solarModal) this.closeSolarModal();
+    });
     this.btnFull?.addEventListener('click', () => this._toggleFullscreen());
     this.btnFullscreenExit?.addEventListener('click', () => {
       exitFullscreen().then(() => this.syncFullscreenUI());

@@ -1,6 +1,9 @@
+import { SOLAR_SEASONS, SOLAR_TERMS } from './solarTerms.js';
+
 /**
  * 八种场景配置：四种节日氛围 + 生日 / 提车 / 纪念日 / 求婚表白
  * 每种场景拥有独立的配色主题、3D 主造型、主副标题、默认祝福、音乐歌单、粒子天气与背景特效。
+ * 另追加 24 节气场景（独立面板切换，不占用主场景 8 个按钮）。
  */
 
 export const ATMOSPHERE_ORDER = [
@@ -106,6 +109,9 @@ export function formatAtmosphereChip(atmosphereId, now = new Date()) {
   if (atmosphereId === 'delivery') return '新车落地 · 一路平安';
   if (atmosphereId === 'anniversary') return '岁岁年年 · 爱意如初';
   if (atmosphereId === 'proposal') return '以爱之名 · 共赴余生';
+
+  const solarTerm = SOLAR_TERMS.find((term) => term.id === atmosphereId);
+  if (solarTerm) return `${solarTerm.name} · ${solarTerm.chip}`;
 
   const christmas = new Date(now.getFullYear(), 11, 25);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -360,6 +366,55 @@ export const ATMOSPHERES = {
   },
 };
 
+const SOLAR_SEASON_BLESSINGS = {
+  spring: ['春回大地，万物向新。', '愿你心有暖阳，', '所行皆坦途，所遇皆温柔。', '四时有序，岁岁安然。'],
+  summer: ['夏日悠长，万物繁盛。', '愿你清凉自在，', '心有热望，步履从容。', '四时有序，岁岁安然。'],
+  autumn: ['秋光清浅，万物有成。', '愿你收获满满，', '眉目舒展，顺问秋安。', '四时有序，岁岁安然。'],
+  winter: ['冬藏万物，静待春来。', '愿你温暖常伴，', '灯火可亲，所念皆安。', '四时有序，岁岁安然。'],
+};
+
+const SOLAR_TERM_ATMOSPHERES = Object.fromEntries(
+  SOLAR_TERMS.map((term) => {
+    const season = SOLAR_SEASONS.find((item) => item.id === term.season) || SOLAR_SEASONS[0];
+    const lines = SOLAR_SEASON_BLESSINGS[term.season] || SOLAR_SEASON_BLESSINGS.spring;
+    return [
+      term.id,
+      {
+        id: term.id,
+        name: term.name,
+        fullName: `节气 · ${term.name}`,
+        en: 'SOLAR TERM',
+        themeId: `solar_${term.id}`,
+        fx: 'seasonal',
+        snow: 0,
+        greeting: term.greeting,
+        subtitle: `To: 四时与你 · ${term.chip}`,
+        showSubtitle: true,
+        centerpiece: 'solarTerm',
+        solarTerm: term.name,
+        season: term.season,
+        solar: true,
+        eyebrow: `24 SOLAR TERMS · ${term.name}`,
+        fireworkText: term.name,
+        shareName: term.name,
+        tabHint: term.chip,
+        chip: term.chip,
+        greetingFont: 'cn',
+        titleFactor: 0.93,
+        shootingStars: false,
+        blessing: {
+          to: 'TO: 四时与你',
+          lines: [...lines],
+        },
+        fxColors: [...season.colors],
+        logoAccent: term.accent,
+      },
+    ];
+  })
+);
+
+Object.assign(ATMOSPHERES, SOLAR_TERM_ATMOSPHERES);
+
 const THEME_TO_ATMOSPHERE = {
   pineAurora: 'christmas',
   classicEmerald: 'christmas',
@@ -373,6 +428,7 @@ const THEME_TO_ATMOSPHERE = {
   deliveryDawn: 'delivery',
   anniversaryRose: 'anniversary',
   proposalVelvet: 'proposal',
+  ...Object.fromEntries(SOLAR_TERMS.map((term) => [`solar_${term.id}`, term.id])),
 };
 
 export function getAtmosphere(id) {

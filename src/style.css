@@ -3241,6 +3241,196 @@ body.is-fullscreen .fullscreen-exit:active {
   transform: translateX(-50%) scale(0.95);
 }
 
+/* ───────────────────────── 二十四节气面板 ───────────────────────── */
+
+.solar-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgba(3, 3, 9, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.solar-modal.hidden {
+  display: none;
+}
+
+.solar-card {
+  width: min(780px, 100%);
+  max-height: min(86vh, 820px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  background: rgba(11, 10, 20, 0.96);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.56);
+  color: rgba(255, 247, 237, 0.92);
+}
+
+.solar-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 12px;
+}
+
+.solar-head h2 {
+  margin: 5px 0 0;
+  font: 600 24px/1.2 var(--font-ui);
+  letter-spacing: 0.12em;
+}
+
+.solar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 22px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.solar-season h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 8px;
+  color: rgba(255, 246, 232, 0.66);
+  font: 600 11px/1.2 var(--font-ui);
+  letter-spacing: 0.12em;
+}
+
+.solar-season-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--accent-rgb), 0.32);
+  background: rgba(var(--accent-rgb), 0.1);
+  color: var(--accent);
+  font: 700 13px/1 var(--font-ui);
+  letter-spacing: 0;
+}
+
+.solar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.solar-term-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 247, 237, 0.82);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+
+.solar-term-btn strong {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.solar-term-btn small {
+  color: rgba(255, 246, 232, 0.4);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+.solar-term-btn:hover {
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+.solar-term-btn:active {
+  transform: scale(0.97);
+}
+
+.solar-term-btn.active {
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.68);
+  background: rgba(var(--accent-rgb), 0.16);
+  box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.12);
+}
+
+.solar-term-btn.active small {
+  color: rgba(255, 247, 237, 0.66);
+}
+
+.solar-note {
+  margin: 0;
+  padding: 12px 22px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: rgba(255, 246, 232, 0.34);
+  font: 500 10px/1.6 var(--font-ui);
+  letter-spacing: 0.04em;
+}
+
+body.car-display .solar-term-btn {
+  min-height: 64px;
+  padding: 10px 14px;
+}
+
+body.car-display .solar-term-btn strong {
+  font-size: 16px;
+}
+
+body.car-display .solar-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 600px) {
+  .solar-card {
+    max-height: 88vh;
+  }
+
+  .solar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .solar-head {
+    padding: 16px 16px 10px;
+  }
+
+  .solar-body {
+    padding: 4px 16px 12px;
+  }
+
+  .solar-head h2 {
+    font-size: 21px;
+  }
+
+  .solar-note {
+    padding: 10px 16px 14px;
+  }
+}
+
+body.car-display .solar-modal {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(3, 3, 9, 0.9);
+}
+
 /* ───────────────────────── 资源优化：低端设备 / 车机 ───────────────────────── */
 
 body.car-display .orb-btn,
