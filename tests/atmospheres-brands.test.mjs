@@ -38,13 +38,12 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
     assert.ok(atmosphere.greeting);
     assert.ok(atmosphere.centerpiece, `${id} should define a centerpiece`);
     assert.equal(typeof atmosphere.subtitle, 'string');
+    assert.equal(atmosphere.showSubtitle, false, `${id} should hide the second line by default`);
     if (id === 'christmas') {
       assert.equal(atmosphere.subtitle, '', 'Christmas should not default to any TO: line');
-      assert.equal(atmosphere.showSubtitle, false);
       assert.equal(atmosphere.blessing.to, '');
     } else {
       assert.ok(atmosphere.subtitle, `${id} should have a default second line`);
-      assert.equal(atmosphere.showSubtitle, true);
       assert.ok(atmosphere.blessing.to, `${id} should keep its opening letter heading`);
     }
     assert.ok(atmosphere.blessing.lines.length >= 3);

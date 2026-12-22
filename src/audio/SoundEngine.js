@@ -84,7 +84,8 @@ export class SoundEngine {
   setAtmosphere(atmosphereId) {
     const atmosphere = getAtmosphere(atmosphereId);
     const seasonTrack = atmosphere?.season ? SOLAR_SEASON_TRACKS[atmosphere.season] : null;
-    const next = ATMOSPHERE_TRACKS[atmosphereId] || ATMOSPHERE_TRACKS[seasonTrack] || CHRISTMAS_TRACKS;
+    const fallbackTrack = atmosphere?.musicKey || seasonTrack;
+    const next = ATMOSPHERE_TRACKS[atmosphereId] || ATMOSPHERE_TRACKS[fallbackTrack] || CHRISTMAS_TRACKS;
     if (next === this.tracks) return this.currentTrack;
     const wasPlaying = Boolean(this.musicTimer && this.enabled && this.ctx?.state === 'running' && !this.suspendedByPage);
     this.tracks = next;

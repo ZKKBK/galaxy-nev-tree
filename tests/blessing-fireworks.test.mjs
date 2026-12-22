@@ -129,7 +129,7 @@ test('fades the blessing for three seconds after the last character before start
   const line = controls.poetryLinesEl.children[0];
   const startedFading = () => controls.introPoetry.classList.add.mock.calls
     .some((call) => call.arguments[0] === 'is-fading');
-  t.mock.timers.tick(313);
+  t.mock.timers.tick(117);
   assert.equal(line.textContent, '祝');
   assert.equal(startedFading(), false);
   t.mock.timers.tick(1);

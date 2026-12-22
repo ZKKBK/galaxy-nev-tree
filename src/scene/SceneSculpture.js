@@ -285,6 +285,77 @@ function drawSolarTermCanvas(label, season) {
   return { canvas, worldW: 4.9, worldH: 6.25, centerY: 5.86, thickness: 0.58, sizeBase: 0.064, sparkChance: 0.13 };
 }
 
+function drawFestivalSealCanvas(label, mark = '✦') {
+  const text = String(label || '节日');
+  const canvas = document.createElement('canvas');
+  canvas.width = 720;
+  canvas.height = 920;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  ctx.lineWidth = 18;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 330, 0, TAU);
+  ctx.stroke();
+  ctx.font = '900 74px "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "Noto Serif SC", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(mark, cx, 166);
+  const chars = [...text].slice(0, 3);
+  const fontPx = chars.length >= 3 ? 198 : 246;
+  ctx.font = `900 ${fontPx}px "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "Noto Serif SC", serif`;
+  if (chars.length >= 3) {
+    ctx.fillText(chars[0], cx, 310);
+    ctx.fillText(chars[1], cx, 515);
+    ctx.fillText(chars[2], cx, 720);
+  } else if (chars.length === 2) {
+    ctx.fillText(chars[0], cx, 356);
+    ctx.fillText(chars[1], cx, 632);
+  } else {
+    ctx.fillText(chars[0] || '节', cx, cy);
+  }
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(cx - 94, 802);
+  ctx.lineTo(cx + 94, 802);
+  ctx.stroke();
+  return { canvas, worldW: 4.9, worldH: 6.25, centerY: 5.86, thickness: 0.58, sizeBase: 0.064, sparkChance: 0.13 };
+}
+
+function drawFullMoonCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 820;
+  canvas.height = 820;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(410, 410, 330, 0, TAU);
+  ctx.fill();
+  // 月海：挖出柔和斑块，让满月不是一块纯白圆盘。
+  ctx.globalCompositeOperation = 'destination-out';
+  const craters = [
+    [310, 330, 74], [468, 286, 48], [560, 438, 86], [342, 510, 58], [476, 566, 42], [248, 420, 32],
+  ];
+  for (const [x, y, r] of craters) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // 月下云气：几片细长云纹。
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 20;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(200, 668);
+  ctx.quadraticCurveTo(300, 632, 420, 660);
+  ctx.quadraticCurveTo(512, 684, 620, 652);
+  ctx.stroke();
+  return { canvas, worldW: 6.5, worldH: 6.5, centerY: 5.86, thickness: 0.62, sizeBase: 0.068, sparkChance: 0.13 };
+}
+
 function drawCarBadgeCanvas(ctx, size) {
   ctx.save();
   ctx.strokeStyle = '#ffffff';
@@ -554,6 +625,8 @@ export class SceneSculpture {
     else if (centerpiece === 'fu') this._buildCanvasShape(drawFuCanvas(), count, (nx, ny) => this._fuRole(nx, ny));
     else if (centerpiece === 'logo') this._buildCanvasShape(drawLogoCanvas(brandId || 'none', logoMode), count, (nx, ny) => this._logoRole(nx, ny));
     else if (centerpiece === 'solarTerm') this._buildCanvasShape(drawSolarTermCanvas(atmosphere.solarTerm || atmosphere.name, atmosphere.season), count, (nx, ny) => this._solarRole(nx, ny));
+    else if (centerpiece === 'festivalSeal') this._buildCanvasShape(drawFestivalSealCanvas(atmosphere.festivalName || atmosphere.name, atmosphere.festivalMark), count, (nx, ny) => this._solarRole(nx, ny));
+    else if (centerpiece === 'fullMoon') this._buildCanvasShape(drawFullMoonCanvas(), count, (nx, ny) => this._solarRole(nx, ny));
     else if (centerpiece === 'fireworks') this._buildFireworks(count);
     else {
       this.active = false;

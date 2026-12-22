@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="description" content="星驰银河：可在极氪、蔚来、小鹏、理想、小米、比亚迪、问界、零跑、深蓝、阿维塔、岚图、吉利、银河、领克、乐道、萤火虫、方程豹、鸿蒙智行、特斯拉 19 款新能源车标间切换（默认无车标）；圣诞、新年、春节、流星雨、生日、提车、纪念日、求婚表白八种场景与二十四节气 24 个季节场景各有独立 3D 造型与专属特效，并可自定义主副标题、第二行开关与字号。纯静态，可一键部署到 GitHub Pages。" />
+  <meta name="description" content="星驰银河：可在极氪、蔚来、小鹏、理想、小米、比亚迪、问界、零跑、深蓝、阿维塔、岚图、吉利、银河、领克、乐道、萤火虫、方程豹、鸿蒙智行、特斯拉 19 款新能源车标间切换（默认无车标）；圣诞、新年、春节、流星雨、生日、提车、纪念日、求婚表白八种场景、二十四节气 24 个季节场景与情人节/七夕/中秋等 12 个特别节日场景各有独立 3D 造型与专属特效，并可自定义主副标题、第二行开关与字号。纯静态，可一键部署到 GitHub Pages。" />
   <meta name="author" content="二次开发：抖音 @克比克；原作者：Vvxxx1223" />
   <title>星驰银河 抖音@克比克</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090810'/%3E%3Cpath d='M32 9l6.7 16.3L55 32l-16.3 6.7L32 55l-6.7-16.3L9 32l16.3-6.7z' fill='%23f6d48a'/%3E%3Ccircle cx='32' cy='32' r='3.4' fill='%23fff'/%3E%3C/svg%3E" />
@@ -41,7 +41,7 @@
           <path d="M3 3l18 18"/>
         </svg>
       </button>
-      <button id="btn-solar-terms" class="orb-btn" type="button" title="二十四节气场景" aria-label="打开二十四节气场景" aria-expanded="false" aria-controls="solar-modal">
+      <button id="btn-solar-terms" class="orb-btn" type="button" title="节日与二十四节气" aria-label="打开节日与二十四节气场景" aria-expanded="false" aria-controls="solar-modal">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4.2"/>
           <path d="M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5 5l1.9 1.9M17.1 17.1 19 19M19 5l-1.9 1.9M6.9 17.1 5 19"/>
@@ -102,6 +102,7 @@
       title="点击修改主标题（Enter 确认）"
       aria-label="主标题，点击可修改"
     >Merry Christmas</h1>
+    <button id="btn-greeting-close" class="greeting-close" type="button" title="关闭主标题编辑" aria-label="关闭主标题编辑">×</button>
     <p
       id="hero-subtitle"
       class="hero-subtitle"
@@ -117,31 +118,15 @@
     </div>
   </section>
 
-  <div id="hint" class="hint">拖拽旋转 · 滚轮缩放 · 点击撒星光 · 底部切换场景与车标</div>
+  <div id="hint" class="hint">拖拽旋转 · 滚轮缩放 · 点击撒星光 · 底部切换场景</div>
 
-  <section class="control-deck" aria-label="场景与品牌控制坞">
+  <section class="control-deck scenes-only" aria-label="场景控制坞">
     <div class="deck-block deck-atmosphere">
       <div class="deck-label" aria-hidden="true">
         <span class="deck-kicker">SCENES</span>
         <strong>场景</strong>
       </div>
       <div id="atmosphere-group" class="atmosphere-group" role="tablist" aria-label="场景"></div>
-    </div>
-    <span class="deck-divider" aria-hidden="true"></span>
-    <div class="deck-block deck-brand">
-      <div class="deck-label" aria-hidden="true">
-        <span class="deck-kicker">BRAND EMBLEM</span>
-        <strong>品牌车标</strong>
-      </div>
-      <div class="brand-strip">
-        <button id="brand-prev" class="brand-arrow" type="button" aria-label="向前查看更多车标">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
-        </button>
-        <div id="brand-group" class="brand-group" role="group" aria-label="品牌车标"></div>
-        <button id="brand-next" class="brand-arrow" type="button" aria-label="向后查看更多车标">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
-        </button>
-      </div>
     </div>
   </section>
 
@@ -155,6 +140,15 @@
       <button id="btn-settings-close" class="panel-close" type="button" aria-label="关闭场景控制台">×</button>
     </div>
     <div class="settings-body">
+      <section class="settings-group">
+        <div class="group-title"><span>BRAND</span>品牌车标</div>
+        <label class="brand-select-row" for="select-brand">
+          <span id="brand-select-mark" class="brand-select-mark" aria-hidden="true"></span>
+          <select id="select-brand" aria-label="品牌车标"></select>
+        </label>
+        <p class="setting-note">在右侧选择车型/车标；底部控制坞只保留场景切换。</p>
+      </section>
+
       <section class="settings-group">
         <div class="group-title"><span>SCENE</span>场景操作</div>
         <div class="setting-grid">
@@ -245,13 +239,13 @@
     <div class="solar-card">
       <div class="solar-head">
         <div>
-          <p class="panel-kicker">24 SOLAR TERMS</p>
-          <h2 id="solar-modal-title">二十四节气</h2>
+          <p class="panel-kicker">FESTIVALS &amp; SOLAR TERMS</p>
+          <h2 id="solar-modal-title">节日与二十四节气</h2>
         </div>
-        <button id="btn-solar-close" class="panel-close" type="button" aria-label="关闭二十四节气">×</button>
+        <button id="btn-solar-close" class="panel-close" type="button" aria-label="关闭节日与二十四节气">×</button>
       </div>
       <div id="solar-body" class="solar-body"></div>
-      <p class="solar-note">每个节气拥有独立主标题、祝福、主题配色与四季粒子；中心为节气名粒子印章。</p>
+      <p class="solar-note">节日与二十四节气各自拥有独立主标题、祝福、主题配色与粒子效果；中心为节日/节气名粒子印章或专属造型。</p>
     </div>
   </div>
 

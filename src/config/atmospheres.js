@@ -1,4 +1,5 @@
 import { SOLAR_SEASONS, SOLAR_TERMS } from './solarTerms.js';
+import { FESTIVALS } from './festivals.js';
 
 /**
  * 八种场景配置：四种节日氛围 + 生日 / 提车 / 纪念日 / 求婚表白
@@ -112,6 +113,9 @@ export function formatAtmosphereChip(atmosphereId, now = new Date()) {
 
   const solarTerm = SOLAR_TERMS.find((term) => term.id === atmosphereId);
   if (solarTerm) return `${solarTerm.name} · ${solarTerm.chip}`;
+
+  const festival = FESTIVALS.find((item) => item.id === atmosphereId);
+  if (festival) return `${festival.name} · ${festival.chip}`;
 
   const christmas = new Date(now.getFullYear(), 11, 25);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -415,6 +419,79 @@ const SOLAR_TERM_ATMOSPHERES = Object.fromEntries(
 
 Object.assign(ATMOSPHERES, SOLAR_TERM_ATMOSPHERES);
 
+const FESTIVAL_GREETING_FONTS = {
+  valentine: 'romantic',
+  qixi: 'romantic',
+  lantern: 'cn',
+  midautumn: 'festive',
+  duanwu: 'cn',
+  children: 'playful',
+  national: 'modern',
+  chongyang: 'cn',
+  mothers: 'romantic',
+  fathers: 'classic',
+  teachers: 'classic',
+  halloween: 'serif',
+};
+
+const FESTIVAL_ATMOSPHERES = Object.fromEntries(
+  FESTIVALS.map((festival) => [
+    festival.id,
+    {
+      id: festival.id,
+      name: festival.name,
+      fullName: `节日 · ${festival.name}`,
+      en: 'FESTIVAL',
+      themeId: `festival_${festival.id}`,
+      fx: festival.fx,
+      snow: 0,
+      greeting: festival.greeting,
+      subtitle: festival.subtitle,
+      showSubtitle: true,
+      centerpiece: festival.centerpiece,
+      festivalName: festival.name,
+      festivalMark: festival.mark || '✦',
+      festival: true,
+      season: festival.fx === 'seasonal' ? festival.season : undefined,
+      eyebrow: `FESTIVAL · ${festival.name}`,
+      fireworkText: festival.name,
+      shareName: festival.name,
+      tabHint: festival.chip,
+      chip: festival.chip,
+      greetingFont: FESTIVAL_GREETING_FONTS[festival.id] || 'cn',
+      titleFactor: 0.94,
+      shootingStars: false,
+      blessing: {
+        to: 'TO: 此刻的你',
+        lines: ['愿这一刻的欢喜，', '被星河好好收藏。', '朝朝暮暮，岁岁年年，', '心中有爱，眼里有光。'],
+      },
+      fxColors: [...festival.colors],
+      logoAccent: festival.accent,
+      musicKey: festival.musicKey,
+    },
+  ])
+);
+
+Object.assign(ATMOSPHERES, FESTIVAL_ATMOSPHERES);
+
+// 主场景各自使用不同的标题字体；节气与节日由各自配置指定。
+const MAIN_GREETING_FONTS = {
+  christmas: 'script',
+  newyear: 'festive',
+  spring: 'cn',
+  meteor: 'serif',
+  birthday: 'playful',
+  delivery: 'modern',
+  anniversary: 'romantic',
+  proposal: 'script',
+};
+for (const [id, font] of Object.entries(MAIN_GREETING_FONTS)) {
+  if (ATMOSPHERES[id]) ATMOSPHERES[id].greetingFont = font;
+}
+
+// 默认全部不显示第二行文案；用户仍可在「Aa 文案」中按场景手动开启。
+for (const atmosphere of Object.values(ATMOSPHERES)) atmosphere.showSubtitle = false;
+
 const THEME_TO_ATMOSPHERE = {
   pineAurora: 'christmas',
   classicEmerald: 'christmas',
@@ -429,6 +506,7 @@ const THEME_TO_ATMOSPHERE = {
   anniversaryRose: 'anniversary',
   proposalVelvet: 'proposal',
   ...Object.fromEntries(SOLAR_TERMS.map((term) => [`solar_${term.id}`, term.id])),
+  ...Object.fromEntries(FESTIVALS.map((festival) => [`festival_${festival.id}`, festival.id])),
 };
 
 export function getAtmosphere(id) {

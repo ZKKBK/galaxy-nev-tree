@@ -8,6 +8,7 @@ import {
 import { BRANDS, BRAND_NONE, BRAND_ORDER, brandMarkSvg, getBrand } from '../config/brands.js';
 import { ATMOSPHERE_THEME_ORDER, THEME_ORDER, THEMES } from '../config/themes.js';
 import { SOLAR_TERMS_BY_SEASON } from '../config/solarTerms.js';
+import { FESTIVALS } from '../config/festivals.js';
 import { CLOUD_SHARE_ENABLED } from '../config/supabase.js';
 import { normalizeImageFile } from '../storage/PhotoStore.js';
 import { MAX_SHARE_PHOTOS, treeShareUrl } from '../storage/TreeShare.js';
@@ -83,6 +84,7 @@ export class Controls {
     this.greetingEl = document.getElementById('greeting');
     this.heroSubtitle = document.getElementById('hero-subtitle');
     this.heroCopy = this.greetingEl?.closest('.hero-copy') || document.querySelector('.hero-copy');
+    this.btnGreetingClose = document.getElementById('btn-greeting-close');
     this.btnCopyEdit = document.getElementById('btn-copy-edit');
     this.btnCopyEditSettings = document.getElementById('btn-copy-edit-settings');
     this.atmosphereEyebrow = document.getElementById('atmosphere-eyebrow');
@@ -97,6 +99,8 @@ export class Controls {
     this.brandGroup = document.getElementById('brand-group');
     this.brandPrev = document.getElementById('brand-prev');
     this.brandNext = document.getElementById('brand-next');
+    this.selectBrand = document.getElementById('select-brand');
+    this.brandSelectMark = document.getElementById('brand-select-mark');
     this.btnSolarTerms = document.getElementById('btn-solar-terms');
     this.solarModal = document.getElementById('solar-modal');
     this.btnSolarClose = document.getElementById('btn-solar-close');
@@ -220,6 +224,7 @@ export class Controls {
     this._initGreeting();
     this._initAtmosphereTabs();
     this._initBrandTiles();
+    this._initBrandSelect();
     this._initThemeSwatches();
     this._initDeliveryLogoButtons();
     this._initSolarTerms();
@@ -698,18 +703,8 @@ export class Controls {
 
     let t = 80;
     let lastCharacterAt = t;
-    const toChars = Array.from(this.blessing.to || '');
-    if (toChars.length) {
-      toChars.forEach((_, i) => {
-        schedule(() => {
-          this.poetryToEl.textContent = toChars.slice(0, i + 1).join('');
-          this.poetryToEl.appendChild(cursor);
-        }, t);
-        t += 36;
-      });
-      lastCharacterAt = t - 36;
-      t += 160;
-    }
+    // 开屏不再显示「TO: xxxx」抬头；祝福正文直接逐字出现。
+    this.poetryToEl.textContent = '';
 
     (this.blessing.lines || []).forEach((lineText) => {
       const lineDiv = document.createElement('div');
@@ -903,9 +898,49 @@ export class Controls {
     }
   }
 
+  _initBrandSelect() {
+    if (!this.selectBrand || !this.brandSelectMark) return;
+    const order = ['none', ...BRAND_ORDER];
+    this.selectBrand.innerHTML = order
+      .map((id) => {
+        const brand = id === 'none' ? BRAND_NONE : getBrand(id);
+        const label = id === 'none' ? '无车标' : `${brand.name}${brand.nameEn ? ` · ${brand.nameEn}` : ''}`;
+        return `<option value="${id}">${label}</option>`;
+      })
+      .join('');
+    this.selectBrand.value = this.brandId;
+    this.brandSelectMark.innerHTML = brandMarkSvg(getBrand(this.brandId), 'brand-mark');
+    this.selectBrand.addEventListener('change', () => this.switchBrand(this.selectBrand.value));
+  }
+
   _initSolarTerms() {
     if (!this.solarBody) return;
     this.solarBody.innerHTML = '';
+    const festivalSection = document.createElement('section');
+    festivalSection.className = 'solar-season';
+    const festivalHeading = document.createElement('h3');
+    festivalHeading.innerHTML = '<span class="solar-season-mark">节</span><span>更多节日 · 情人节 / 七夕 / 元宵 / 中秋…</span>';
+    festivalSection.appendChild(festivalHeading);
+    const festivalGrid = document.createElement('div');
+    festivalGrid.className = 'solar-grid';
+    for (const festival of FESTIVALS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'solar-term-btn';
+      btn.dataset.termId = festival.id;
+      btn.title = `${festival.name} · ${festival.chip}`;
+      btn.setAttribute('aria-label', `切换到${festival.name}场景`);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML = `<strong>${festival.name}</strong><small>${festival.greeting}</small>`;
+      btn.addEventListener('click', () => {
+        this.closeSolarModal();
+        this.switchAtmosphere(festival.id);
+      });
+      festivalGrid.appendChild(btn);
+      this.solarButtons.set(festival.id, btn);
+    }
+    festivalSection.appendChild(festivalGrid);
+    this.solarBody.appendChild(festivalSection);
     for (const season of SOLAR_TERMS_BY_SEASON) {
       const section = document.createElement('section');
       section.className = 'solar-season';
@@ -951,7 +986,8 @@ export class Controls {
   }
 
   syncSolarUI() {
-    const solarActive = Boolean(this._atmosphere().solar);
+    const atmosphere = this._atmosphere();
+    const solarActive = Boolean(atmosphere.solar || atmosphere.festival);
     this.btnSolarTerms?.classList.toggle('active', solarActive);
     for (const [id, btn] of this.solarButtons) {
       const active = id === this.atmosphereId;
@@ -1114,12 +1150,12 @@ export class Controls {
       if (!this.hintEl || this.hintEl.classList.contains('is-toast')) return;
       const compact = this.experience.mobile || this.viewportW <= 820;
       if (this.experience.carDisplay) {
-        this.hintEl.textContent = '单指旋转 · 双指缩放 · 点击撒星光 · 底部切换场景与车标';
+        this.hintEl.textContent = '单指旋转 · 双指缩放 · 点击撒星光 · 底部切换场景';
       } else if (compact) {
         this.hintEl.textContent = '单指旋转 · 双指缩放 · 点击撒星光';
       } else {
         this.hintEl.textContent =
-          '拖拽旋转 · 滚轮缩放 · 点击撒星光 · 空格暂停 · 底部切换场景与车标';
+          '拖拽旋转 · 滚轮缩放 · 点击撒星光 · 空格暂停 · 底部切换场景';
       }
     };
     this._updateHintText();
@@ -1176,6 +1212,7 @@ export class Controls {
     root.setProperty('--greeting-color', theme.textColor);
     root.setProperty('--greeting-shadow', theme.textShadow);
     document.body.dataset.atmosphere = atmosphere.id;
+    document.body.dataset.greetingFont = atmosphere.greetingFont || 'script';
     if (this.atmosphereEyebrow) this.atmosphereEyebrow.textContent = atmosphere.eyebrow;
     this._updateAtmosphereChip();
     this.syncSolarUI();
@@ -1195,6 +1232,8 @@ export class Controls {
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
     }
+    if (this.selectBrand) this.selectBrand.value = this.brandId;
+    if (this.brandSelectMark) this.brandSelectMark.innerHTML = brandMarkSvg(getBrand(this.brandId), 'brand-mark');
     this._revealActiveBrand();
     requestAnimationFrame(() => this._updateBrandArrows());
   }
@@ -1540,6 +1579,7 @@ export class Controls {
     this.editingGreeting = true;
     this.savedGreeting = this.greetingEl.textContent.trim() || this.savedGreeting || this._defaultGreeting();
     this.greetingEl.contentEditable = 'true';
+    document.body.classList.add('editing-greeting');
     this.greetingEl.focus();
 
     const sel = window.getSelection();
@@ -1553,6 +1593,7 @@ export class Controls {
     if (!this.editingGreeting) return;
     this.editingGreeting = false;
     this.greetingEl.contentEditable = 'false';
+    document.body.classList.remove('editing-greeting');
 
     if (save) {
       const next = this.greetingEl.textContent.replace(/\s+/g, ' ').trim();
@@ -1992,6 +2033,11 @@ export class Controls {
 
     this.greetingEl?.addEventListener('click', () => this._beginEditGreeting());
     this.greetingEl?.addEventListener('blur', () => this._finishEditGreeting(true));
+    this.btnGreetingClose?.addEventListener('mousedown', (event) => event.preventDefault());
+    this.btnGreetingClose?.addEventListener('click', () => {
+      this._finishEditGreeting(true);
+      this.greetingEl?.blur();
+    });
     this.greetingEl?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();

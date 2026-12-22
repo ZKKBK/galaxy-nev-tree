@@ -5,6 +5,7 @@
  */
 
 import { SOLAR_TERMS } from './solarTerms.js';
+import { FESTIVALS } from './festivals.js';
 
 export const THEMES = {
   pinkGold: {
@@ -359,7 +360,26 @@ export const SOLAR_TERM_THEMES = Object.fromEntries(
   })
 );
 
+export const FESTIVAL_THEMES = Object.fromEntries(
+  FESTIVALS.map((festival) => {
+    const base = THEMES[festival.baseTheme] || THEMES.classicEmerald;
+    const rgb = hexTriplet(festival.accent);
+    return [
+      `festival_${festival.id}`,
+      {
+        ...base,
+        id: `festival_${festival.id}`,
+        name: `${festival.name} · 节日`,
+        swatch: `linear-gradient(135deg, ${festival.accent} 0%, ${base.accent} 100%)`,
+        accent: festival.accent,
+        accentSoft: `rgba(${rgb.join(', ')}, 0.24)`,
+      },
+    ];
+  })
+);
+
 Object.assign(THEMES, SOLAR_TERM_THEMES);
+Object.assign(THEMES, FESTIVAL_THEMES);
 
 export const THEME_ORDER = ['classicEmerald', 'pinkGold', 'auroraIce', 'violetNebula'];
 
