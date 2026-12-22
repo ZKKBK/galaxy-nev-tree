@@ -241,7 +241,7 @@ export class FestivalFX {
   }
 
   _drawSeasonal(ctx, dt, W, H) {
-    this._drawStars(ctx, W, H, 0.62);
+    // 节气/季节场景不绘制星空，只保留四季物候粒子。
     const time = this.elapsed;
     for (const particle of this.seasonParticles) {
       if (particle.kind === 'firefly') {
@@ -1025,11 +1025,11 @@ export class FestivalFX {
     this._drawStars(ctx, W, H, 1);
     const time = this.elapsed;
     const mobile = this.mobile;
-    const rate = this.reduced ? 2.2 : mobile ? 6.5 : 13;
+    const rate = this.reduced ? 1.5 : mobile ? 4.6 : 9;
     this.meteorSpawn += dt * rate;
     while (this.meteorSpawn >= 1) {
       this.meteorSpawn -= 1;
-      if (this.meteors.length < (mobile ? 34 : 72)) this._spawnMeteor(W, H);
+      if (this.meteors.length < (mobile ? 28 : 64)) this._spawnMeteor(W, H);
     }
 
     ctx.save();
@@ -1099,16 +1099,17 @@ export class FestivalFX {
   }
 
   _spawnMeteor(W, H) {
-    const big = Math.random() < 0.1;
-    const angle = (Math.PI * 0.72) + rand(-0.11, 0.11);
-    // 流星速度整体放慢约一半，让拖尾与滑落更从容。
-    const speed = (big ? rand(290, 470) : rand(380, 760)) * (this.mobile ? 0.84 : 1);
+    const big = Math.random() < 0.13;
+    // 左右两个方向都可能出现，角度、速度、长度、寿命与位置都随机，避免整齐划一。
+    const fromLeft = Math.random() < 0.5;
+    const angle = fromLeft ? rand(Math.PI * 0.16, Math.PI * 0.38) : rand(Math.PI * 0.62, Math.PI * 0.84);
+    const speed = (big ? rand(120, 240) : rand(150, 360)) * (this.mobile ? 0.88 : 1);
     const vx = Math.cos(angle) * speed;
     const vy = Math.sin(angle) * speed;
-    const length = big ? rand(300, 440) : rand(110, 250);
+    const length = big ? rand(280, 460) : rand(90, 230);
     this.meteors.push({
-      x: rand(0.15, 1.05) * W,
-      y: rand(-0.16, 0.34) * H,
+      x: (fromLeft ? rand(-0.2, 0.58) : rand(0.42, 1.2)) * W,
+      y: rand(-0.24, 0.34) * H,
       vx,
       vy,
       length,
@@ -1116,7 +1117,7 @@ export class FestivalFX {
       alpha: rand(0.55, 1),
       color: Math.floor(Math.random() * this.rgbColors.length),
       age: 0,
-      life: rand(1.4, 2.6),
+      life: big ? rand(2.5, 4.1) : rand(2.1, 4.4),
       big,
     });
   }

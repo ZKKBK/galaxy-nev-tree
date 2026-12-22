@@ -125,6 +125,7 @@ export class Experience {
     this.targetSnow = ATMOSPHERES.christmas.snow;
     this.snowAmount = this.targetSnow;
     this.showTreeSculpture = true;
+    this.solarMode = false;
     this.shootingStarsEnabled = true;
     this.themeId = ATMOSPHERES.christmas.themeId;
     this.targetTheme = THEMES[this.themeId];
@@ -418,6 +419,9 @@ export class Experience {
     const usesTree = (atmosphere.centerpiece || 'tree') === 'tree';
     this.showTreeSculpture = usesTree;
     this.treeParticles.setTreeShapeVisible(usesTree);
+    // 节气场景不再显示星河底座与 3D 星点，改用四季天空与节气物候造型。
+    this.solarMode = Boolean(atmosphere.solar);
+    this.treeParticles.group.visible = !this.solarMode;
     this.sceneSculpture?.setScene(atmosphere, this.targetTheme, {
       mobile: this.mobile,
       brandId: this.brandId,
@@ -1220,7 +1224,10 @@ export class Experience {
         scatter: this.scatterFactor,
         introProgress: this.introProgress,
         countdownVisibility: this.treeParticles.topperVisibility,
-        treeVisible: !(this.photoFireworks.hasPhotos && !this.fireworkCountdown),
+        // 提车场景已用中心车标粒子作为主造型，不再显示顶部悬浮车标。
+        treeVisible:
+          !(this.photoFireworks.hasPhotos && !this.fireworkCountdown) &&
+          this.atmosphereId !== 'delivery',
         mobile: this.mobile,
       });
       this.sceneSculpture.update(dt, this.elapsed, {
@@ -1233,8 +1240,9 @@ export class Experience {
       });
       this.sparkBurst.update(dt, pixelScale);
       if (this.shootingStarsEnabled) {
+        const starDt = this.atmosphereId === 'meteor' ? dt * 0.55 : dt;
         for (const star of this.shootingStars) {
-          star.update(dt, this.camera, this.introProgress, this.lerpState.ribbonColor);
+          star.update(starDt, this.camera, this.introProgress, this.lerpState.ribbonColor);
         }
       } else {
         for (const star of this.shootingStars) star.mesh.visible = false;

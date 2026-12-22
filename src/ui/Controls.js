@@ -94,14 +94,16 @@ export class Controls {
     this.themeButtons = new Map();
     this.deliveryLogoGroup = document.getElementById('delivery-logo-group');
     this.deliveryLogoButtons = new Map();
-    this.deliveryLogoMode = this._loadDeliveryLogoMode();
-    this.experience.setDeliveryLogoMode?.(this.deliveryLogoMode, { rebuild: false });
+    // 提车场景统一使用图形车标，不再提供英文文字车标。
+    this.deliveryLogoMode = 'mark';
+    this.experience.setDeliveryLogoMode?.('mark', { rebuild: false });
     this.brandGroup = document.getElementById('brand-group');
     this.brandPrev = document.getElementById('brand-prev');
     this.brandNext = document.getElementById('brand-next');
     this.selectBrand = document.getElementById('select-brand');
     this.brandSelectMark = document.getElementById('brand-select-mark');
     this.btnSolarTerms = document.getElementById('btn-solar-terms');
+    this.solarWatermark = document.getElementById('solar-watermark');
     this.solarModal = document.getElementById('solar-modal');
     this.btnSolarClose = document.getElementById('btn-solar-close');
     this.solarBody = document.getElementById('solar-body');
@@ -890,12 +892,7 @@ export class Controls {
   }
 
   _loadDeliveryLogoMode() {
-    try {
-      const value = localStorage.getItem(DELIVERY_LOGO_STORAGE_KEY);
-      return value === 'wordmark' ? 'wordmark' : 'mark';
-    } catch {
-      return 'mark';
-    }
+    return 'mark';
   }
 
   _initBrandSelect() {
@@ -1213,6 +1210,10 @@ export class Controls {
     root.setProperty('--greeting-shadow', theme.textShadow);
     document.body.dataset.atmosphere = atmosphere.id;
     document.body.dataset.greetingFont = atmosphere.greetingFont || 'script';
+    document.body.classList.toggle('solar-mode', Boolean(atmosphere.solar));
+    if (atmosphere.solar) document.body.dataset.season = atmosphere.season;
+    else delete document.body.dataset.season;
+    if (this.solarWatermark) this.solarWatermark.textContent = atmosphere.solar ? (atmosphere.solarTerm || atmosphere.name) : '';
     if (this.atmosphereEyebrow) this.atmosphereEyebrow.textContent = atmosphere.eyebrow;
     this._updateAtmosphereChip();
     this.syncSolarUI();
@@ -1293,14 +1294,17 @@ export class Controls {
     }
     this.experience.setBrand(brand.id);
     this.syncBrandUI();
+    const logoCenterpiece = this._atmosphere().centerpiece === 'logo';
     if (brand.id === 'none') {
-      this._showToast('已隐藏车标 · 恢复场景原始顶部', 2400);
+      this._showToast(logoCenterpiece ? '已隐藏车标' : '已隐藏车标 · 恢复场景原始顶部', 2400);
       this.sound?.playSfx?.('gather');
     } else {
-      this.experience.brandLogo?.triggerPulse?.();
-      this.experience.triggerSparkAtNDC?.(0, 0.78);
+      if (!logoCenterpiece) {
+        this.experience.brandLogo?.triggerPulse?.();
+        this.experience.triggerSparkAtNDC?.(0, 0.78);
+      }
       this.sound?.playSfx?.('theme');
-      this._showToast(`已点亮「${brand.name} ${brand.nameEn}」车标`, 2600);
+      this._showToast(logoCenterpiece ? `已切换「${brand.name}」图形车标` : `已点亮「${brand.name} ${brand.nameEn}」车标`, 2600);
     }
   }
 

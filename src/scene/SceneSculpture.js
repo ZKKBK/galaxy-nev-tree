@@ -285,6 +285,177 @@ function drawSolarTermCanvas(label, season) {
   return { canvas, worldW: 4.9, worldH: 6.25, centerY: 5.86, thickness: 0.58, sizeBase: 0.064, sparkChance: 0.13 };
 }
 
+function drawSeasonMotifCanvas(season = 'spring') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 920;
+  canvas.height = 920;
+  const ctx = canvas.getContext('2d');
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (season === 'spring') {
+    // 春：花枝与五瓣花
+    ctx.lineWidth = 34;
+    ctx.beginPath();
+    ctx.moveTo(150, 830);
+    ctx.bezierCurveTo(235, 675, 300, 560, 430, 420);
+    ctx.bezierCurveTo(530, 300, 610, 205, 720, 145);
+    ctx.stroke();
+    const branches = [
+      [[385, 465], [500, 420], [605, 345]],
+      [[455, 395], [385, 315], [325, 245]],
+      [[560, 285], [640, 295], [735, 270]],
+      [[255, 650], [320, 660], [405, 620]],
+    ];
+    ctx.lineWidth = 18;
+    for (const [a, b, c] of branches) {
+      ctx.beginPath();
+      ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]);
+      ctx.stroke();
+    }
+    const blossom = (x, y, r, turn = 0) => {
+      for (let i = 0; i < 5; i++) {
+        const angle = turn + (i / 5) * TAU;
+        ctx.save();
+        ctx.translate(x + Math.cos(angle) * r * 0.55, y + Math.sin(angle) * r * 0.55);
+        ctx.rotate(angle + Math.PI / 2);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.4, r * 0.64, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.17, 0, TAU);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    };
+    const blossoms = [
+      [378, 502, 72, 0.2], [486, 392, 62, 1.1], [598, 304, 78, 2.2],
+      [700, 178, 58, 0.7], [320, 285, 56, 1.7], [486, 600, 52, 2.6],
+    ];
+    for (const [x, y, r, turn] of blossoms) blossom(x, y, r, turn);
+    for (let i = 0; i < 4; i++) {
+      const x = 620 + i * 38;
+      const y = 220 - i * 26;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.7 + i * 0.28);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 20, 48, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (season === 'summer') {
+    // 夏：莲花
+    const petal = (angle, length, width) => {
+      ctx.save();
+      ctx.translate(cx, cy - 50);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.ellipse(0, -length * 0.58, width, length * 0.58, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    };
+    for (let i = 0; i < 8; i++) petal((i / 8) * TAU, 342, 78);
+    for (let i = 0; i < 6; i++) petal((i / 6) * TAU + 0.55, 235, 58);
+    ctx.beginPath();
+    ctx.arc(cx, cy - 50, 62, 0, TAU);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * 32, cy - 50 + Math.sin(a) * 32, 9, 0, TAU);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy - 50, 16, 0, TAU);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.lineWidth = 24;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + 10);
+    ctx.quadraticCurveTo(cx - 90, cy + 230, cx, cy + 405);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cx - 220, cy + 300, 190, 58, -0.2, 0, TAU);
+    ctx.fill();
+  } else if (season === 'autumn') {
+    // 秋：枫叶
+    const leafCy = cy - 30;
+    ctx.save();
+    ctx.translate(cx, leafCy);
+    for (let i = 0; i < 5; i++) {
+      ctx.save();
+      ctx.rotate(-Math.PI / 2 + (i / 5) * TAU);
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.quadraticCurveTo(155, -120, 0, -345);
+      ctx.quadraticCurveTo(-155, -120, 0, 30);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.lineWidth = 30;
+    ctx.beginPath();
+    ctx.moveTo(0, 30);
+    ctx.quadraticCurveTo(30, 190, 0, 365);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineWidth = 8;
+    for (let i = 0; i < 5; i++) {
+      ctx.save();
+      ctx.rotate(-Math.PI / 2 + (i / 5) * TAU);
+      ctx.beginPath();
+      ctx.moveTo(0, 20);
+      ctx.lineTo(0, -265);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  } else {
+    // 冬：六角雪花
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate((i / 6) * TAU);
+      ctx.lineWidth = 30;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -350);
+      ctx.stroke();
+      ctx.lineWidth = 20;
+      for (const [y, len] of [[-155, 100], [-250, 78]]) {
+        for (const sign of [-1, 1]) {
+          ctx.save();
+          ctx.translate(0, y);
+          ctx.rotate(sign * (Math.PI / 3));
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -len);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 58, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  return { canvas, worldW: 6.8, worldH: 6.8, centerY: 5.86, thickness: 0.7, sizeBase: 0.068, sparkChance: 0.14 };
+}
+
 function drawFestivalSealCanvas(label, mark = '✦') {
   const text = String(label || '节日');
   const canvas = document.createElement('canvas');
@@ -624,7 +795,7 @@ export class SceneSculpture {
     else if (centerpiece === 'infinity') this._buildCanvasShape(drawInfinityCanvas(), count, (nx, ny) => this._infinityRole(nx, ny));
     else if (centerpiece === 'fu') this._buildCanvasShape(drawFuCanvas(), count, (nx, ny) => this._fuRole(nx, ny));
     else if (centerpiece === 'logo') this._buildCanvasShape(drawLogoCanvas(brandId || 'none', logoMode), count, (nx, ny) => this._logoRole(nx, ny));
-    else if (centerpiece === 'solarTerm') this._buildCanvasShape(drawSolarTermCanvas(atmosphere.solarTerm || atmosphere.name, atmosphere.season), count, (nx, ny) => this._solarRole(nx, ny));
+    else if (centerpiece === 'solarTerm') this._buildCanvasShape(drawSeasonMotifCanvas(atmosphere.season), count, (nx, ny) => this._solarRole(nx, ny));
     else if (centerpiece === 'festivalSeal') this._buildCanvasShape(drawFestivalSealCanvas(atmosphere.festivalName || atmosphere.name, atmosphere.festivalMark), count, (nx, ny) => this._solarRole(nx, ny));
     else if (centerpiece === 'fullMoon') this._buildCanvasShape(drawFullMoonCanvas(), count, (nx, ny) => this._solarRole(nx, ny));
     else if (centerpiece === 'fireworks') this._buildFireworks(count);
