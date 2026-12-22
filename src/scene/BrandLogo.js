@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { getBrand } from '../config/brands.js';
-import { fitBrandMark } from '../config/brandMetrics.js';
 
 const TEX_W = 1024;
 const TEX_H = 768;
@@ -137,12 +136,11 @@ export class BrandLogo {
     roundedStar(ctx, 262, 392, 5, 0.45, '#ffffff');
 
     const [vx, vy, vw, vh] = brand.mark.viewBox;
-    // 以「蔚来原大小 × 0.85」的视觉面积为基准，宽字标与方形徽标拥有相近的视觉重量。
+    // 只展示车标图形本身：不绘制品牌英文名、分隔线等附加元素。
     const box = { x: 162, y: 84, w: 700, h: 420 };
-    const fitted = fitBrandMark(brand.mark.viewBox);
-    const scale = fitted.scale;
-    const drawW = fitted.width;
-    const drawH = fitted.height;
+    const scale = Math.min(box.w / vw, box.h / vh);
+    const drawW = vw * scale;
+    const drawH = vh * scale;
     const offsetX = box.x + (box.w - drawW) / 2;
     const offsetY = box.y + (box.h - drawH) / 2;
 
@@ -150,13 +148,6 @@ export class BrandLogo {
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
     ctx.translate(-vx, -vy);
-    // 只有鸿蒙智行的官方文件把图形与文字放在同一条 path 中，需要为它加 1.5px 留白的裁切框；
-    // 其他车标不裁切，避免紧贴 viewBox 的曲线在上下边沿出现被切平的硬边。
-    if (brand.id === 'hima') {
-      ctx.beginPath();
-      ctx.rect(vx - 1.5, vy - 1.5, vw + 3, vh + 3);
-      ctx.clip();
-    }
     for (const item of brand.mark.paths) {
       const path = new Path2D(item.d);
 

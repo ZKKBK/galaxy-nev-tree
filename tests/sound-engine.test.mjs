@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ATMOSPHERE_TRACKS, CHRISTMAS_TRACKS } from '../src/config/tracks.js';
 import { SoundEngine } from '../src/audio/SoundEngine.js';
+import { PhotoFireworks, sampleFireworkImage } from '../src/scene/PhotoFireworks.js';
+import { BlessingFinale } from '../src/ui/BlessingFinale.js';
 
 function createAudioParam(initial = 0, logList = null) {
   const param = {
@@ -264,6 +266,70 @@ test('SoundEngine no-ops gracefully when AudioContext is unavailable', async () 
     if (prevCtx) globalThis.AudioContext = prevCtx;
     if (prevWebkit) globalThis.webkitAudioContext = prevWebkit;
   }
+});
+
+test('PhotoFireworks emits launch once and burst once per photo with stereo pan', async (t) => {
+  const frame = sampleFireworkImage(new Uint8ClampedArray([200, 150, 100, 255]), 1, 1);
+  const events = [];
+  const show = new PhotoFireworks(
+    () => {},
+    async () => frame,
+    (done) => done(),
+    (type, detail) => events.push({ type, ...detail })
+  );
+  t.after(() => show.dispose());
+
+  show.start(['a']);
+  await new Promise((r) => setImmediate(r));
+
+  show.update(0.2, true, 1280, 720);
+  show.update(0.2, true, 1280, 720);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'launch');
+
+  show.update(0.4, true, 1280, 720);
+  show.update(0.4, true, 1280, 720);
+  assert.equal(events.length, 2);
+  assert.equal(events[1].type, 'burst');
+});
+
+test('BlessingFinale emits launch, burst, and chime sound events in sync with fireworks', (t) => {
+  t.mock.method(Math, 'random', () => 0.5);
+  const noop = () => {};
+  let frame;
+  globalThis.requestAnimationFrame = (render) => { frame = render; return 1; };
+  globalThis.cancelAnimationFrame = () => { frame = null; };
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.requestAnimationFrame;
+    delete globalThis.cancelAnimationFrame;
+  });
+
+  const ctx = {
+    createRadialGradient: () => ({ addColorStop: noop }),
+    measureText: () => ({ width: 30 }),
+    getImageData: () => ({ data: [] }),
+    setTransform: noop, clearRect: noop, fillRect: noop, fillText: noop, strokeText: noop,
+    beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, drawImage: noop,
+  };
+  const canvas = { getContext: () => ctx, setAttribute: noop };
+  globalThis.window = { innerWidth: 1280, innerHeight: 720, matchMedia: () => ({ matches: false }) };
+  globalThis.document = { createElement: () => canvas };
+
+  const events = [];
+  const finale = new BlessingFinale(
+    canvas,
+    () => ({ accent: '#ffd082', textColor: '#fff7e2' }),
+    (type, detail) => events.push({ type, ...(detail || {}) })
+  );
+  finale.play({ fireworkText: '圣诞快乐' }, noop);
+
+  for (let now = 0; frame && now <= 8000; now += 50) frame(now);
+
+  assert.equal(events.filter((e) => e.type === 'launch').length, 7);
+  assert.equal(events.filter((e) => e.type === 'burst').length, 7);
+  assert.equal(events.filter((e) => e.type === 'chime').length, 1);
 });
 
 test('SoundEngine preloads real firework MP3 samples and plays stereo lift, burst, and delayed crackle', async (t) => {

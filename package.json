@@ -1,9 +1,9 @@
 {
   "name": "galaxy-nev-tree",
   "private": true,
-  "version": "3.0.0",
+  "version": "2.1.0",
   "author": "抖音 @克比克（二次开发）｜Vvxxx1223（原作者）",
-  "description": "星驰银河：19 款新能源品牌车标、圣诞/新年/春节/流星雨/生日/提车/纪念日/万圣节/求婚九种场景，纯前端 3D 粒子视觉与个性化文案，可静态部署 GitHub Pages",
+  "description": "星驰银河：13 款新能源品牌车标、圣诞/跨年/春节/流星雨/生日/提车/纪念日/求婚表白八种独立 3D 场景与自定义文案，纯静态可部署 GitHub Pages",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,14 +12,8 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "5.3.1",
-    "@fontsource/cinzel": "5.3.1",
-    "@fontsource/cormorant-garamond": "5.3.1",
-    "@fontsource/creepster": "5.3.1",
-    "@fontsource/fredoka": "5.3.1",
-    "@fontsource/great-vibes": "5.3.1",
-    "@fontsource/long-cang": "5.3.1",
-    "@fontsource/playfair-display": "5.3.1",
+    "@mediapipe/tasks-vision": "0.10.35",
+    "qrcode": "^1.5.4",
     "three": "^0.170.0"
   },
   "devDependencies": {

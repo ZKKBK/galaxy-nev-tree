@@ -17,7 +17,7 @@ const mixRgb = (rgb, target, amount) => rgb.map((value, index) => Math.round(val
 
 /**
  * 氛围特效层：叠加在 WebGL 星河之上、界面之下。
- * 圣诞：金色星尘；新年：自动烟花；春节：烟花 + 灯笼 + 金箔花瓣；流星雨：密集流星；
+ * 圣诞：金色星尘；跨年：自动烟花；春节：烟花 + 灯笼 + 金箔花瓣；流星雨：密集流星；
  * 生日：气球 + 彩带纸屑；提车：两侧礼花筒彩带礼花；纪念日：上浮爱心；
  * 求婚：玫瑰花瓣 + 细碎星芒（与无限符号主造型配合）。
  */
@@ -55,7 +55,6 @@ export class FestivalFX {
     this.rosePetals = [];
     this.glints = [];
     this.ribbons = [];
-    this.bats = [];
 
     this._onResize = () => this.resize();
     this._onVisibility = () => {
@@ -114,14 +113,13 @@ export class FestivalFX {
     this.rosePetals = [];
     this.glints = [];
     this.ribbons = [];
-    this.bats = [];
     this.meteorSpawn = 0;
     this.fireworkSpawn = 0.28;
     this.elapsed = 0;
     this._seed();
     this._layoutStatic();
-    if ((this.effect === 'fireworks' || this.effect === 'lanterns' || this.effect === 'partyRibbons') && this.width > 10 && this.height > 10) {
-      // 切换到的瞬间先放两枚，让新年与春节的烟花立刻有回应。
+    if ((this.effect === 'fireworks' || this.effect === 'lanterns') && this.width > 10 && this.height > 10) {
+      // 切换到的瞬间先放两枚，让跨年与春节的烟花立刻有回应。
       this._spawnRocket(this.width, this.height);
       this._spawnRocket(this.width, this.height, 0.18);
     }
@@ -158,23 +156,15 @@ export class FestivalFX {
     }
 
     if (this.effect === 'lanterns') {
-      // 春节不再快速飘落金叶/纸屑，改为轻盈的悬浮福字与灯笼。
-      this.petals = [];
+      const count = this.mobile ? 14 : 34;
+      this.petals = Array.from({ length: count }, (_, i) => this._makePetal(true, i));
       this.glyphs = this.mobile
-        ? [
-            { x: 0.12, y: 0.27, size: 34, phase: 1.2, speed: 0.08, alpha: 0.28 },
-            { x: 0.86, y: 0.36, size: 40, phase: 3.4, speed: 0.07, alpha: 0.26 },
-            { x: 0.82, y: 0.66, size: 30, phase: 4.6, speed: 0.075, alpha: 0.22 },
-          ]
+        ? []
         : [
-            { x: 0.88, y: 0.35, size: 56, phase: 0.4, speed: 0.09, alpha: 0.3 },
-            { x: 0.77, y: 0.64, size: 44, phase: 2.1, speed: 0.07, alpha: 0.24 },
-            { x: 0.08, y: 0.64, size: 52, phase: 4.2, speed: 0.06, alpha: 0.25 },
-            { x: 0.19, y: 0.4, size: 34, phase: 5.1, speed: 0.08, alpha: 0.2 },
-            { x: 0.92, y: 0.72, size: 36, phase: 1.7, speed: 0.07, alpha: 0.22 },
-            { x: 0.64, y: 0.24, size: 28, phase: 3.1, speed: 0.085, alpha: 0.18 },
+            { x: 0.93, y: 0.55, size: 62, phase: 0.4, speed: 0.09, alpha: 0.14 },
+            { x: 0.065, y: 0.7, size: 48, phase: 2.1, speed: 0.07, alpha: 0.11 },
+            { x: 0.82, y: 0.36, size: 38, phase: 4.2, speed: 0.06, alpha: 0.09 },
           ];
-      this.glints = Array.from({ length: this.mobile ? 18 : 42 }, () => this._makeGlint());
       // 春节场景同样需要烟花：初始化烟花状态，绘制时与灯笼、花瓣叠加。
       this.sparks = [];
       this.rockets = [];
@@ -194,13 +184,9 @@ export class FestivalFX {
     }
 
     if (this.effect === 'partyRibbons') {
-      this.ribbons = Array.from({ length: this.mobile ? 18 : 42 }, () => this._makeRibbon(true));
+      this.ribbons = Array.from({ length: this.mobile ? 28 : 60 }, () => this._makeRibbon(true));
       this.confetti = Array.from({ length: this.mobile ? 42 : 90 }, () => this._makeConfetto(true));
-      this.glints = Array.from({ length: this.mobile ? 16 : 36 }, () => this._makeGlint());
-      this.sparks = [];
-      this.rockets = [];
-      this.flares = [];
-      this.fireworkSpawn = 0.25;
+      this.glints = Array.from({ length: this.mobile ? 12 : 26 }, () => this._makeGlint());
     }
 
     if (this.effect === 'hearts') {
@@ -208,23 +194,9 @@ export class FestivalFX {
       this.glints = Array.from({ length: this.mobile ? 12 : 28 }, () => this._makeGlint());
     }
 
-    if (this.effect === 'romantic') {
-      this._seedRomantic();
-    }
-
-    if (this.effect === 'halloween') {
-      this.bats = Array.from({ length: this.mobile ? 6 : 12 }, () => ({
-        x: Math.random(),
-        y: rand(0.08, 0.72),
-        size: rand(0.018, 0.04),
-        speed: rand(0.028, 0.07),
-        dir: Math.random() < 0.5 ? -1 : 1,
-        phase: rand(0, TAU),
-        rate: rand(1.8, 3.4),
-        color: Math.floor(Math.random() * 4),
-        alpha: rand(0.5, 0.9),
-      }));
-      this.glints = Array.from({ length: this.mobile ? 16 : 34 }, () => this._makeGlint());
+    if (this.effect === 'petals') {
+      this.rosePetals = Array.from({ length: this.mobile ? 18 : 42 }, () => this._makeRosePetal(true));
+      this.glints = Array.from({ length: this.mobile ? 22 : 54 }, () => this._makeGlint());
     }
   }
 
@@ -272,9 +244,8 @@ export class FestivalFX {
     else if (this.effect === 'meteors') this._drawMeteorShower(ctx, dt, W, H);
     else if (this.effect === 'confetti') this._drawBirthday(ctx, dt, W, H);
     else if (this.effect === 'hearts') this._drawHearts(ctx, dt, W, H);
-    else if (this.effect === 'romantic') this._drawRomantic(ctx, dt, W, H);
+    else if (this.effect === 'petals') this._drawProposalPetals(ctx, dt, W, H);
     else if (this.effect === 'partyRibbons') this._drawPartyRibbons(ctx, dt, W, H);
-    else if (this.effect === 'halloween') this._drawHalloween(ctx, dt, W, H);
     else this._drawAuroraDust(ctx, dt, W, H);
 
     ctx.globalAlpha = 1;
@@ -415,21 +386,37 @@ export class FestivalFX {
   }
 
   _makeRibbon(initial = false) {
-    return {
-      x: Math.random(),
-      y: initial ? rand(-0.08, 1.06) : rand(-0.18, -0.04),
-      vy: rand(0.055, 0.12),
-      drift: rand(-0.012, 0.012),
-      length: rand(0.055, 0.125),
-      width: rand(1.05, 2.25),
-      rot: rand(-0.75, 0.75),
-      vr: rand(-0.7, 0.7),
-      phase: rand(0, TAU),
-      rate: rand(0.9, 2.1),
-      wave: rand(0.012, 0.032),
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const age = initial ? rand(0.1, 1.9) : 0;
+    const life = rand(2.3, 3.6);
+    const ribbon = {
+      side,
+      x: side < 0 ? rand(0.05, 0.14) : rand(0.86, 0.95),
+      y: rand(0.83, 0.9),
+      vx: -side * rand(0.07, 0.16),
+      vy: -rand(0.24, 0.38),
+      gravity: rand(0.15, 0.22),
+      drag: rand(0.32, 0.5),
+      age,
+      life: Math.max(life, age + 0.9),
+      width: rand(2.2, 4.8),
+      length: rand(0.1, 0.2),
       color: Math.floor(Math.random() * Math.max(1, this.rgbColors.length)),
-      alpha: rand(0.7, 0.96),
+      phase: rand(0, TAU),
+      rate: rand(1.1, 2.2),
+      wave: rand(0.012, 0.035),
+      alpha: rand(0.7, 0.95),
     };
+    if (initial) {
+      for (let t = 0; t < age; t += 0.08) {
+        ribbon.vy += ribbon.gravity * 0.08;
+        ribbon.vx *= Math.exp(-ribbon.drag * 0.08);
+        ribbon.x += ribbon.vx * 0.08;
+        ribbon.y += ribbon.vy * 0.08;
+        if (ribbon.y > 1.18) break;
+      }
+    }
+    return ribbon;
   }
 
   _drawGlints(ctx, W, H, strength = 1) {
@@ -574,63 +561,96 @@ export class FestivalFX {
   _drawPartyRibbons(ctx, dt, W, H) {
     const time = this.elapsed;
     const minDim = Math.min(W, H);
+    this._drawStars(ctx, W, H, 0.66);
 
-    // 背景由 WebGL 的暖色主题天空提供；特效层保持透明，中央的车标/文案粒子才不会被遮住。
+    // 两侧礼花筒口的柔和闪光
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const stage = ctx.createRadialGradient(W * 0.5, H * 0.5, 10, W * 0.5, H * 0.55, Math.max(W, H) * 0.58);
-    stage.addColorStop(0, 'rgba(255, 186, 130, 0.075)');
-    stage.addColorStop(0.42, 'rgba(126, 110, 255, 0.03)');
-    stage.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = stage;
-    ctx.fillRect(0, 0, W, H);
-    ctx.restore();
+    for (const cx of [0.055, 0.945]) {
+      const x = cx * W;
+      const y = H * 0.86;
+      const pulse = 0.62 + 0.38 * Math.sin(time * 3.0 + cx * 9.0);
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, minDim * 0.18);
+      glow.addColorStop(0, `rgba(255, 252, 238, ${0.3 * pulse})`);
+      glow.addColorStop(0.35, rgba(this.rgbColors[0] || [255, 210, 140], 0.15 * pulse));
+      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, minDim * 0.18, 0, TAU);
+      ctx.fill();
+    }
 
-    this._drawGlints(ctx, W, H, 0.6);
-
-    this._drawFireworks(ctx, dt, W, H);
-
-    // 宽彩带从画面上方缓缓落下，左右摆动，不再从礼花筒口向上喷射。
-    ctx.save();
+    // 彩带从两侧礼花筒斜向上喷出，再受重力下落
     for (const ribbon of this.ribbons) {
-      ribbon.y += ribbon.vy * dt;
-      ribbon.x += ribbon.drift * dt;
-      ribbon.rot += ribbon.vr * dt;
-      if (ribbon.y > 1.16 || ribbon.x < -0.12 || ribbon.x > 1.12) {
+      ribbon.age += dt;
+      if (ribbon.age < 0) continue;
+      if (
+        ribbon.age > ribbon.life ||
+        ribbon.x < -0.16 ||
+        ribbon.x > 1.16 ||
+        ribbon.y > 1.18 ||
+        ribbon.y < -0.4
+      ) {
         Object.assign(ribbon, this._makeRibbon(false));
         continue;
       }
-      const x = ribbon.x * W;
-      const y = ribbon.y * H;
-      const len = ribbon.length * H;
-      const sway = Math.sin(time * ribbon.rate + ribbon.phase) * ribbon.wave * minDim;
+      ribbon.vy += ribbon.gravity * dt;
+      ribbon.vx *= Math.exp(-ribbon.drag * dt);
+      ribbon.x += ribbon.vx * dt;
+      ribbon.y += ribbon.vy * dt;
+      const headX = ribbon.x * W;
+      const headY = ribbon.y * H;
+      const tailX = (ribbon.x - ribbon.vx * 0.55) * W;
+      const tailY = (ribbon.y - ribbon.vy * 0.55) * H;
+      const dx = headX - tailX;
+      const dy = headY - tailY;
+      const len = Math.hypot(dx, dy);
+      if (len < 2) continue;
+      const px = -dy / len;
+      const py = dx / len;
+      const wobble = Math.sin(time * ribbon.rate + ribbon.phase) * ribbon.wave * minDim;
+      const mx1 = tailX + dx * 0.34 + px * wobble;
+      const my1 = tailY + dy * 0.34 + py * wobble;
+      const mx2 = tailX + dx * 0.67 - px * wobble * 0.82;
+      const my2 = tailY + dy * 0.67 - py * wobble * 0.82;
       const rgb = this.rgbColors[ribbon.color % this.rgbColors.length] || [255, 220, 160];
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(ribbon.rot + Math.sin(time * ribbon.rate * 0.55 + ribbon.phase) * 0.28);
-      const grad = ctx.createLinearGradient(0, 0, sway, len);
-      grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
-      grad.addColorStop(0.28, rgba(mixRgb(rgb, [255, 255, 255], 0.42), 0.95));
-      grad.addColorStop(0.72, rgba(rgb, 0.9));
-      grad.addColorStop(1, rgba(mixRgb(rgb, [255, 180, 110], 0.3), 0.85));
+      const lifeT = ribbon.age / ribbon.life;
+      const fade = clamp(ribbon.age / 0.25, 0, 1) * clamp((ribbon.life - ribbon.age) / 0.6, 0, 1);
+      const alpha = ribbon.alpha * fade * (0.76 + 0.24 * Math.sin(time * 2.1 + ribbon.phase));
+      const grad = ctx.createLinearGradient(tailX, tailY, headX, headY);
+      grad.addColorStop(0, rgba(rgb, 0));
+      grad.addColorStop(0.35, rgba(rgb, alpha * 0.42));
+      grad.addColorStop(0.86, rgba(mixRgb(rgb, [255, 255, 255], 0.36), alpha * 0.92));
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0.98)');
       ctx.strokeStyle = grad;
-      ctx.lineWidth = ribbon.width;
+      ctx.lineWidth = ribbon.width * (0.72 + 0.5 * lifeT);
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(sway * 1.3, len * 0.28, -sway * 1.1, len * 0.7, sway * 0.35, len);
+      ctx.moveTo(tailX, tailY);
+      ctx.quadraticCurveTo(mx1, my1, (mx1 + mx2) / 2, (my1 + my2) / 2);
+      ctx.quadraticCurveTo(mx2, my2, headX, headY);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-      ctx.lineWidth = Math.max(0.8, ribbon.width * 0.24);
+
+      ctx.strokeStyle = rgba(mixRgb(rgb, [255, 255, 255], 0.74), alpha * 0.52);
+      ctx.lineWidth = Math.max(0.8, ribbon.width * 0.28);
       ctx.beginPath();
-      ctx.moveTo(0, -ribbon.width * 0.18);
-      ctx.bezierCurveTo(sway * 1.3, len * 0.28 - ribbon.width * 0.18, -sway * 1.1, len * 0.7 - ribbon.width * 0.18, sway * 0.35, len - ribbon.width * 0.18);
+      ctx.moveTo(tailX, tailY);
+      ctx.quadraticCurveTo(mx1, my1 + 2, (mx1 + mx2) / 2, (my1 + my2) / 2 + 2);
+      ctx.quadraticCurveTo(mx2, my2 + 2, headX, headY);
       ctx.stroke();
-      ctx.restore();
+
+      const glow = ctx.createRadialGradient(headX, headY, 0, headX, headY, ribbon.width * 5.4);
+      glow.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+      glow.addColorStop(0.3, rgba(rgb, alpha * 0.55));
+      glow.addColorStop(1, rgba(rgb, 0));
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(headX, headY, ribbon.width * 5.4, 0, TAU);
+      ctx.fill();
     }
     ctx.restore();
 
-    // 香槟彩纸屑雨
+    // 彩纸屑雨
     ctx.save();
     for (const piece of this.confetti) {
       piece.y += piece.vy * dt;
@@ -663,329 +683,8 @@ export class FestivalFX {
       ctx.restore();
     }
     ctx.restore();
-  }
 
-  _seedRomantic() {
-    this._romanticArtKey = '';
-    this._romanticArt = null;
-    const layout = [
-      { x: 0.5, y: 0.22, r: 0.084, kind: 'heart', color: 1, rate: 0.55, phase: 0.2, amp: 0.006 },
-      { x: 0.335, y: 0.23, r: 0.061, kind: 'heart', color: 4, rate: 0.7, phase: 1.6, amp: 0.008 },
-      { x: 0.665, y: 0.24, r: 0.067, kind: 'heart', color: 1, rate: 0.62, phase: 2.7, amp: 0.007 },
-      { x: 0.175, y: 0.36, r: 0.066, kind: 'balloon', color: 0, rate: 0.8, phase: 0.9, amp: 0.009 },
-      { x: 0.825, y: 0.355, r: 0.069, kind: 'balloon', color: 1, rate: 0.74, phase: 2.1, amp: 0.008 },
-      { x: 0.285, y: 0.435, r: 0.051, kind: 'balloon', color: 2, rate: 0.9, phase: 3.4, amp: 0.008 },
-      { x: 0.715, y: 0.43, r: 0.054, kind: 'balloon', color: 3, rate: 0.85, phase: 4.3, amp: 0.008 },
-      { x: 0.075, y: 0.545, r: 0.047, kind: 'balloon', color: 1, rate: 0.95, phase: 5.1, amp: 0.007 },
-      { x: 0.925, y: 0.535, r: 0.049, kind: 'balloon', color: 0, rate: 0.88, phase: 1.2, amp: 0.007 },
-      { x: 0.385, y: 0.335, r: 0.043, kind: 'balloon', color: 3, rate: 0.96, phase: 2.5, amp: 0.006 },
-      { x: 0.615, y: 0.325, r: 0.045, kind: 'balloon', color: 4, rate: 0.91, phase: 4.9, amp: 0.006 },
-    ];
-    this.balloons = layout.map((item) => ({ ...item }));
-    this.hearts = [];
-    this.glints = Array.from({ length: this.mobile ? 15 : 30 }, () => this._makeGlint());
-    this.rosePetals = Array.from({ length: this.mobile ? 14 : 30 }, () => ({
-      x: rand(0.02, 0.98),
-      y: rand(-0.08, 1.05),
-      size: rand(0.012, 0.031),
-      aspect: rand(0.4, 0.72),
-      speed: rand(0.017, 0.043),
-      sway: rand(0.007, 0.021),
-      rate: rand(0.55, 1.2),
-      phase: rand(0, TAU),
-      rot: rand(0, TAU),
-      vr: rand(-0.48, 0.48),
-      color: Math.floor(Math.random() * Math.max(1, this.rgbColors.length)),
-      alpha: rand(0.3, 0.72),
-    }));
-  }
-
-  _drawHeartBalloon(ctx, x, y, r, rgb, alpha = 1) {
-    const light = mixRgb(rgb, [255, 255, 255], 0.58);
-    const dark = mixRgb(rgb, [95, 18, 58], 0.3);
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.strokeStyle = rgba(mixRgb(rgb, [255, 255, 255], 0.6), 0.55);
-    ctx.lineWidth = Math.max(1, r * 0.035);
-    ctx.beginPath();
-    ctx.moveTo(x, y + r * 0.72);
-    ctx.bezierCurveTo(x - r * 0.22, y + r * 1.5, x + r * 0.28, y + r * 2.0, x + r * 0.04, y + r * 2.55);
-    ctx.stroke();
-    ctx.translate(x, y);
-    const fill = ctx.createRadialGradient(-r * 0.34, -r * 0.45, r * 0.04, 0, 0, r * 1.28);
-    fill.addColorStop(0, rgba(mixRgb(light, [255, 255, 255], 0.45), 0.98));
-    fill.addColorStop(0.42, rgba(rgb, 0.9));
-    fill.addColorStop(1, rgba(dark, 0.82));
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(0, r * 0.82);
-    ctx.bezierCurveTo(-r * 1.12, r * 0.14, -r * 0.8, -r * 0.86, -r * 0.23, -r * 0.58);
-    ctx.bezierCurveTo(-r * 0.09, -r * 0.52, 0, -r * 0.38, 0, -r * 0.38);
-    ctx.bezierCurveTo(0, -r * 0.38, r * 0.09, -r * 0.52, r * 0.23, -r * 0.58);
-    ctx.bezierCurveTo(r * 0.8, -r * 0.86, r * 1.12, r * 0.14, 0, r * 0.82);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.35, -r * 0.32, r * 0.16, r * 0.28, -0.55, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  _drawRose(ctx, x, y, r, rgb, alpha = 1) {
-    const light = mixRgb(rgb, [255, 255, 255], 0.6);
-    const dark = mixRgb(rgb, [92, 15, 51], 0.35);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.globalAlpha *= alpha;
-    // 外层花瓣
-    for (let i = 0; i < 6; i++) {
-      ctx.save();
-      ctx.rotate((i / 6) * TAU + 0.25);
-      const g = ctx.createLinearGradient(0, -r * 0.8, 0, r * 0.8);
-      g.addColorStop(0, rgba(light, 0.98));
-      g.addColorStop(0.52, rgba(rgb, 0.96));
-      g.addColorStop(1, rgba(dark, 0.95));
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(r * 0.38, 0, r * 0.6, r * 0.42, 0, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = rgba(light, 0.25);
-      ctx.lineWidth = Math.max(0.7, r * 0.035);
-      ctx.stroke();
-      ctx.restore();
-    }
-    // 中心花瓣与高光
-    const core = ctx.createRadialGradient(-r * 0.12, -r * 0.12, r * 0.03, 0, 0, r * 0.5);
-    core.addColorStop(0, rgba(light, 0.98));
-    core.addColorStop(0.6, rgba(rgb, 0.95));
-    core.addColorStop(1, rgba(dark, 0.92));
-    ctx.fillStyle = core;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.43, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = rgba(light, 0.6);
-    ctx.lineWidth = Math.max(0.8, r * 0.055);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.21, 0.2, 4.9);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  _roseHeartSprite() {
-    const key = `${this.width}x${this.height}`;
-    if (this._romanticArt && this._romanticArtKey === key) return this._romanticArt;
-    const c = document.createElement('canvas');
-    c.width = 640;
-    c.height = 640;
-    const g = c.getContext('2d');
-    const colors = this.rgbColors.length ? this.rgbColors : [[255, 214, 190], [255, 143, 182], [255, 255, 255], [201, 182, 255], [255, 180, 200]];
-    const R = 232;
-    const scale = R / 16;
-    const cx = 320;
-    const cy = 320 - 2.538 * scale;
-    const point = (t, k = 1) => {
-      const x = 16 * Math.pow(Math.sin(t), 3);
-      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-      return [cx + x * scale * k, cy + y * scale * k];
-    };
-    const colorOrder = [1, 4, 0, 2, 1, 2, 4, 0];
-
-    // 花瓶感衬叶：围绕花心轮廓的 16 片莫兰迪绿叶
-    g.save();
-    for (let i = 0; i < 16; i++) {
-      const t = (i / 16) * TAU + 0.12;
-      const [x, y] = point(t, 0.94);
-      g.save();
-      g.translate(x, y);
-      g.rotate(t + Math.PI / 2);
-      const leaf = g.createLinearGradient(0, -18, 0, 28);
-      leaf.addColorStop(0, 'rgba(126, 160, 127, 0.9)');
-      leaf.addColorStop(1, 'rgba(48, 91, 71, 0.9)');
-      g.fillStyle = leaf;
-      g.beginPath();
-      g.moveTo(0, -27);
-      g.quadraticCurveTo(25, -4, 0, 32);
-      g.quadraticCurveTo(-25, -4, 0, -27);
-      g.fill();
-      g.restore();
-    }
-    g.restore();
-
-    // 由 44 朵独立玫瑰组成的心形花墙：外圈、内圈、花心
-    const rings = [
-      { n: 24, k: 0.96, radius: 22, phase: 0.04, alpha: 0.98 },
-      { n: 14, k: 0.68, radius: 19, phase: 0.16, alpha: 1 },
-      { n: 6, k: 0.39, radius: 17, phase: 0.33, alpha: 1 },
-    ];
-    for (let ring = 0; ring < rings.length; ring++) {
-      const { n, k, radius, phase, alpha } = rings[ring];
-      for (let i = 0; i < n; i++) {
-        const t = (i / n) * TAU + phase + ring * 0.07;
-        const [x, y] = point(t, k);
-        const rgb = colors[colorOrder[(i + ring * 3) % colorOrder.length]] || colors[1];
-        this._drawRose(g, x, y + Math.sin(t * 3) * 3, radius * (0.9 + 0.16 * Math.sin(i * 2.1 + ring)), rgb, alpha);
-      }
-    }
-    const [centerX, centerY] = point(0, 0.06);
-    this._drawRose(g, centerX, centerY, 20, colors[1], 1);
-    this._romanticArt = c;
-    this._romanticArtKey = key;
-    return c;
-  }
-
-  _drawRoseBouquet(ctx, W, H) {
-    const time = this.elapsed;
-    const sprite = this._roseHeartSprite();
-    const size = this.mobile ? Math.min(W * 0.62, H * 0.27) : Math.min(W * 0.27, H * 0.4, 430);
-    const cx = W * 0.5;
-    const cy = H * (this.mobile ? 0.6 : 0.595);
-    const breath = 1 + 0.022 * Math.sin(time * 0.85);
-    ctx.save();
-    ctx.translate(cx, cy + Math.sin(time * 0.7) * 3);
-    ctx.rotate(Math.sin(time * 0.28) * 0.028);
-    ctx.scale(breath, breath);
-    const halo = ctx.createRadialGradient(0, 0, size * 0.08, 0, 0, size * 0.56);
-    halo.addColorStop(0, 'rgba(255, 229, 219, 0.24)');
-    halo.addColorStop(0.55, 'rgba(255, 145, 174, 0.1)');
-    halo.addColorStop(1, 'rgba(255, 145, 174, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(0, 0, size * 0.57, 0, TAU);
-    ctx.fill();
-    ctx.shadowColor = 'rgba(90, 16, 40, 0.45)';
-    ctx.shadowBlur = 26;
-    ctx.shadowOffsetY = 12;
-    ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
-    ctx.restore();
-  }
-
-  _drawRomantic(ctx, dt, W, H) {
-    const time = this.elapsed;
-    const minDim = Math.min(W, H);
-
-    // 暖玫瑰色天空由 WebGL 主题合成；此处只叠加半透明柔光，保持 3D 车标可见。
-    const glow = ctx.createRadialGradient(W * 0.5, H * 0.36, 8, W * 0.5, H * 0.4, Math.max(W, H) * 0.64);
-    glow.addColorStop(0, 'rgba(255, 202, 196, 0.28)');
-    glow.addColorStop(0.42, 'rgba(255, 132, 170, 0.12)');
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-
-    // 柔光散景
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (const glint of this.glints) {
-      const twinkle = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * glint.speed + glint.phase));
-      const rgb = this.rgbColors[glint.color % this.rgbColors.length] || [255, 220, 220];
-      const rad = glint.size * minDim * 3.2;
-      const x = glint.x * W;
-      const y = glint.y * H * 0.82;
-      const bokeh = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      bokeh.addColorStop(0, rgba(mixRgb(rgb, [255, 255, 255], 0.4), 0.24 * twinkle));
-      bokeh.addColorStop(0.6, rgba(rgb, 0.08 * twinkle));
-      bokeh.addColorStop(1, rgba(rgb, 0));
-      ctx.fillStyle = bokeh;
-      ctx.beginPath();
-      ctx.arc(x, y, rad, 0, TAU);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    this._drawRoseBouquet(ctx, W, H);
-
-    // 气球：每组都有轻轻摇摆的细绳和玻璃高光。
-    for (const balloon of this.balloons) {
-      const x = balloon.x * W + Math.sin(time * balloon.rate + balloon.phase) * balloon.amp * W;
-      const y = balloon.y * H + Math.cos(time * balloon.rate * 0.8 + balloon.phase) * balloon.amp * H;
-      const mr = balloon.r * minDim;
-      const rgb = this.rgbColors[balloon.color % this.rgbColors.length] || [255, 160, 190];
-      if (balloon.kind === 'heart') this._drawHeartBalloon(ctx, x, y, mr, rgb, 0.96);
-      else this._drawBalloon(ctx, x, y, mr, { color: balloon.color, alpha: 0.93 });
-    }
-
-    // 缓缓飘落的玫瑰花瓣
-    ctx.save();
-    for (const petal of this.rosePetals) {
-      petal.y += petal.speed * dt;
-      petal.x += (Math.sin(time * petal.rate + petal.phase) * petal.sway + 0.006) * dt;
-      petal.rot += petal.vr * dt;
-      if (petal.y > 1.1) {
-        petal.y = -0.06;
-        petal.x = rand(0.02, 0.98);
-      }
-      if (petal.x < -0.05) petal.x = 1.05;
-      else if (petal.x > 1.05) petal.x = -0.05;
-      const s = petal.size * minDim;
-      const rgb = this.rgbColors[petal.color % this.rgbColors.length] || [255, 170, 190];
-      ctx.save();
-      ctx.translate(petal.x * W, petal.y * H);
-      ctx.rotate(petal.rot);
-      ctx.scale(1, petal.aspect * (0.62 + 0.38 * Math.abs(Math.cos(time * 0.8 + petal.phase))));
-      ctx.globalAlpha = petal.alpha;
-      ctx.fillStyle = rgba(mixRgb(rgb, [255, 255, 255], 0.28), 0.95);
-      ctx.beginPath();
-      ctx.moveTo(0, -s * 1.25);
-      ctx.bezierCurveTo(s * 0.95, -s * 0.62, s * 0.86, s * 0.5, 0, s * 1.12);
-      ctx.bezierCurveTo(-s * 0.86, s * 0.5, -s * 0.95, -s * 0.62, 0, -s * 1.25);
-      ctx.fill();
-      ctx.fillStyle = rgba(rgb, 0.55);
-      ctx.beginPath();
-      ctx.ellipse(0, s * 0.15, s * 0.28, s * 0.7, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.restore();
-    this._drawGlints(ctx, W, H, 0.72);
-  }
-
-  _drawBat(ctx, x, y, size, rgb, alpha, flap) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.fillStyle = rgba(rgb, alpha);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-size * 0.42, -size * 0.9 * flap, -size * 1.18, -size * 0.32 * flap);
-    ctx.quadraticCurveTo(-size * 0.82, -size * 0.1, -size * 0.48, size * 0.16);
-    ctx.quadraticCurveTo(-size * 0.26, 0, 0, size * 0.36);
-    ctx.quadraticCurveTo(size * 0.26, 0, size * 0.48, size * 0.16);
-    ctx.quadraticCurveTo(size * 0.82, -size * 0.1, size * 1.18, -size * 0.32 * flap);
-    ctx.quadraticCurveTo(size * 0.42, -size * 0.9 * flap, 0, 0);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  _drawHalloween(ctx, dt, W, H) {
-    const time = this.elapsed;
-    const minDim = Math.min(W, H);
-    this._drawStars(ctx, W, H, 0.95);
-    // 紫橙交织的淘气雾气
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (const [cx, cy, color, alpha] of [[0.2, 0.62, 1, 0.1], [0.82, 0.38, 0, 0.1], [0.56, 0.12, 4, 0.06]]) {
-      const rgb = this.rgbColors[color] || [255, 160, 90];
-      const x = cx * W;
-      const y = cy * H;
-      const pulse = 0.8 + 0.2 * Math.sin(time * 0.6 + cx * 14);
-      const r = minDim * 0.45;
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
-      glow.addColorStop(0, rgba(rgb, alpha * pulse));
-      glow.addColorStop(1, rgba(rgb, 0));
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    ctx.restore();
-    for (const bat of this.bats) {
-      bat.x += bat.dir * bat.speed * dt;
-      if (bat.x > 1.14) bat.x = -0.12;
-      else if (bat.x < -0.14) bat.x = 1.12;
-      const y = bat.y * H + Math.sin(time * bat.rate * 0.65 + bat.phase) * H * 0.035;
-      const flap = 0.45 + 0.55 * Math.abs(Math.sin(time * bat.rate * 2 + bat.phase));
-      const rgb = mixRgb(this.rgbColors[bat.color % this.rgbColors.length] || [170, 110, 255], [30, 10, 40], 0.35);
-      this._drawBat(ctx, bat.x * W, y, bat.size * minDim, rgb, bat.alpha, flap);
-    }
-    this._drawGlints(ctx, W, H, 1.05);
+    this._drawGlints(ctx, W, H, 0.82);
   }
 
   _drawHearts(ctx, dt, W, H) {
@@ -1071,75 +770,14 @@ export class FestivalFX {
     this._drawGlints(ctx, W, H, 1.12);
   }
 
-  _springFuSprite() {
-    if (this._springFu) return this._springFu;
-    const c = document.createElement('canvas');
-    c.width = 640;
-    c.height = 640;
-    const g = c.getContext('2d');
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = '900 500px "STKaiti", "KaiTi", "Kaiti SC", "STSong", "Songti SC", "Noto Serif SC", "Microsoft YaHei", serif';
-    const fill = g.createLinearGradient(0, 80, 0, 570);
-    fill.addColorStop(0, '#fffbe6');
-    fill.addColorStop(0.42, '#ffe391');
-    fill.addColorStop(0.78, '#ffc55c');
-    fill.addColorStop(1, '#ff9d3a');
-    g.fillStyle = fill;
-    g.shadowColor = 'rgba(255, 160, 53, 0.95)';
-    g.shadowBlur = 42;
-    g.fillText('福', 320, 330);
-    g.fillText('福', 320, 330);
-    g.shadowBlur = 0;
-    g.lineWidth = 3;
-    g.strokeStyle = 'rgba(255, 250, 218, 0.58)';
-    g.strokeText('福', 320, 330);
-    g.fillStyle = 'rgba(255, 225, 142, 0.85)';
-    for (const [x, y, r] of [[76, 100, 15], [566, 114, 12], [556, 548, 10], [86, 544, 9]]) {
-      g.beginPath();
-      g.moveTo(x, y - r);
-      g.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y);
-      g.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r);
-      g.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y);
-      g.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r);
-      g.fill();
-    }
-    this._springFu = c;
-    return c;
-  }
-
   _drawSpring(ctx, dt, W, H) {
     const time = this.elapsed;
-    const minDim = Math.min(W, H);
-
-    // 春节：墨蓝夜色里的上元灯会。暖红光晕只作点缀，不再是整屏大红底。
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const ember = ctx.createRadialGradient(W * 0.5, H * 0.42, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.58);
-    ember.addColorStop(0, 'rgba(255, 168, 84, 0.2)');
-    ember.addColorStop(0.42, 'rgba(240, 67, 55, 0.085)');
-    ember.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = ember;
-    ctx.fillRect(0, 0, W, H);
-    // 几缕若隐若现的金色云纹流线
-    ctx.lineCap = 'round';
-    for (let k = 0; k < 3; k++) {
-      const baseY = H * (0.55 + k * 0.075);
-      ctx.strokeStyle = `rgba(255, 204, 122, ${0.085 - k * 0.018})`;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      for (let x = -40; x <= W + 40; x += 24) {
-        const y = baseY + Math.sin(x * 0.006 + time * 0.16 + k * 1.8) * (minDim * 0.035) + Math.sin(x * 0.013 - time * 0.11 + k) * 8;
-        if (x === -40) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-
+    // 春节场景先绘制烟花，再叠加灯笼、福字与金箔花瓣。
     this._drawFireworks(ctx, dt, W, H);
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
 
-    // 漂浮在夜色里的金色小「福」字
+    // 淡淡的背景「福」字
     for (const glyph of this.glyphs) {
       const x = glyph.x * W + Math.sin(time * glyph.speed * 1.8 + glyph.phase) * 12;
       const y = glyph.y * H + Math.sin(time * glyph.speed * 2.6 + glyph.phase) * 16;
@@ -1147,30 +785,52 @@ export class FestivalFX {
       ctx.font = `700 ${glyph.size}px "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "Noto Serif SC", serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = `rgba(255, 211, 126, ${glyph.alpha * (0.82 + 0.18 * Math.sin(time * 0.75 + glyph.phase))})`;
-      ctx.shadowColor = 'rgba(255, 145, 62, 0.85)';
-      ctx.shadowBlur = 20;
+      ctx.fillStyle = `rgba(255, 209, 106, ${glyph.alpha * (0.8 + 0.2 * Math.sin(time * 0.7 + glyph.phase))})`;
+      ctx.shadowColor = 'rgba(255, 160, 70, 0.8)';
+      ctx.shadowBlur = 18;
       ctx.fillText('福', x, y);
       ctx.restore();
     }
 
-    // 三盏宫灯组成上元灯会的主视觉：中央一盏最大，两侧略低略小，在夜风里轻轻摆动。
-    const swayMain = Math.sin(time * 0.58 + 0.4) * 0.028;
-    const swayLeft = Math.sin(time * 0.67 + 2.1) * 0.035;
-    const swayRight = Math.sin(time * 0.62 + 4.0) * 0.034;
-    if (this.mobile) {
-      const cx = W * 0.5;
-      this._drawLantern(ctx, cx - W * 0.205, H * 0.245, 0.66, swayLeft, 1);
-      this._drawLantern(ctx, cx + W * 0.205, H * 0.255, 0.64, swayRight, -1);
-      this._drawLantern(ctx, cx, H * 0.185, 1.08, swayMain, 1);
-    } else {
-      const cx = W * 0.5;
-      const scale = clamp(W / 1440, 0.8, 1.16);
-      this._drawLantern(ctx, cx - minDim * 0.205, H * 0.165, scale * 0.92, swayLeft, 1);
-      this._drawLantern(ctx, cx + minDim * 0.205, H * 0.175, scale * 0.9, swayRight, -1);
-      this._drawLantern(ctx, cx, H * 0.07, scale * 1.56, swayMain, 1);
+    // 灯笼（桌面端显示，移动端让位给内容）
+    if (W >= 760) {
+      const scale = clamp(W / 1440, 0.76, 1.08);
+      const swayA = Math.sin(time * 0.72 + 0.3) * 0.035;
+      const swayB = Math.sin(time * 0.64 + 1.8) * 0.035;
+      const leftX = Math.max(43 * scale + 7, W * 0.038);
+      const rightX = W - Math.max(43 * scale + 7, W * 0.038);
+      this._drawLantern(ctx, leftX, Math.max(58, H * 0.07), scale, swayA, 1);
+      this._drawLantern(ctx, rightX, Math.max(58, H * 0.07), scale * 0.94, swayB, -1);
     }
-    this._drawGlints(ctx, W, H, 0.9);
+
+    // 金箔花瓣与红金纸屑
+    for (const petal of this.petals) {
+      petal.x += (petal.vx + Math.sin(time * petal.sway + petal.phase) * 0.02) * dt * 60;
+      petal.y += petal.vy * dt * 60;
+      petal.rot += petal.vr * dt;
+      if (petal.y > 1.08) {
+        petal.y = -0.06;
+        petal.x = Math.random();
+      }
+      if (petal.x < -0.06) petal.x = 1.06;
+      else if (petal.x > 1.06) petal.x = -0.06;
+      const x = petal.x * W;
+      const y = petal.y * H;
+      const flicker = 0.72 + 0.28 * Math.sin(time * 2.4 * petal.speed + petal.phase);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(petal.rot);
+      ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(time * petal.speed + petal.phase)));
+      ctx.globalAlpha = petal.alpha * flicker;
+      ctx.fillStyle = petal.color;
+      ctx.shadowColor = petal.color;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, petal.size, petal.size * petal.aspect, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   _drawLantern(ctx, cx, startY, scale, sway, direction) {
@@ -1291,11 +951,11 @@ export class FestivalFX {
     this._drawStars(ctx, W, H, 1);
     const time = this.elapsed;
     const mobile = this.mobile;
-    const rate = this.reduced ? 0.6 : mobile ? 1.6 : 3.0;
+    const rate = this.reduced ? 2.5 : mobile ? 7.5 : 16;
     this.meteorSpawn += dt * rate;
     while (this.meteorSpawn >= 1) {
       this.meteorSpawn -= 1;
-      if (this.meteors.length < (mobile ? 18 : 34)) this._spawnMeteor(W, H);
+      if (this.meteors.length < (mobile ? 42 : 90)) this._spawnMeteor(W, H);
     }
 
     ctx.save();
@@ -1367,7 +1027,7 @@ export class FestivalFX {
   _spawnMeteor(W, H) {
     const big = Math.random() < 0.1;
     const angle = (Math.PI * 0.72) + rand(-0.11, 0.11);
-    const speed = (big ? rand(170, 250) : rand(210, 360)) * (this.mobile ? 0.82 : 1);
+    const speed = (big ? rand(560, 760) : rand(720, 1280)) * (this.mobile ? 0.82 : 1);
     const vx = Math.cos(angle) * speed;
     const vy = Math.sin(angle) * speed;
     const length = big ? rand(300, 440) : rand(110, 250);
@@ -1381,7 +1041,7 @@ export class FestivalFX {
       alpha: rand(0.55, 1),
       color: Math.floor(Math.random() * this.rgbColors.length),
       age: 0,
-      life: rand(3.2, 5.2),
+      life: rand(1.4, 2.6),
       big,
     });
   }
@@ -1462,7 +1122,6 @@ export class FestivalFX {
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const spark = this.sparks[i];
       spark.age += dt;
-      if (spark.age < 0) continue;
       if (spark.age >= spark.life) {
         this.sparks.splice(i, 1);
         continue;
@@ -1530,12 +1189,8 @@ export class FestivalFX {
 
   _burst(x, y, rocket) {
     const mobile = this.mobile;
-    const grand = this.effect === 'fireworks' || this.effect === 'lanterns' || this.effect === 'partyRibbons';
-    const count = grand
-      ? (mobile ? 84 : 156) + Math.floor(Math.random() * (mobile ? 32 : 56))
-      : (mobile ? 52 : 94) + Math.floor(Math.random() * (mobile ? 24 : 44));
-    // 新年 / 春节 / 提车使用与圣诞树入场星火同级的盛大烟花。
-    const base = Math.min(this.width, this.height) * (mobile ? 0.095 : 0.126) * rocket.size * (grand ? 1.78 : 1);
+    const count = (mobile ? 52 : 94) + Math.floor(Math.random() * (mobile ? 24 : 44));
+    const base = Math.min(this.width, this.height) * (mobile ? 0.095 : 0.126) * rocket.size;
     const style = rocket.style;
     this.flares.push({
       x,
@@ -1558,7 +1213,7 @@ export class FestivalFX {
         gravity: rand(34, 62),
         drag: rand(0.85, 1.25),
         life: rand(1.05, 2.15),
-        age: -Math.random() * 0.13,
+        age: 0,
         width: rand(1.15, 2.25),
         alpha: rand(0.78, 1),
         color,
@@ -1578,7 +1233,7 @@ export class FestivalFX {
         gravity: rand(12, 28),
         drag: 1.35,
         life: rand(0.4, 0.85),
-        age: -Math.random() * 0.16,
+        age: 0,
         width: rand(1.1, 2.3),
         alpha: rand(0.78, 1),
         color: Math.floor(Math.random() * this.rgbColors.length),
@@ -1586,7 +1241,7 @@ export class FestivalFX {
         seed: Math.random(),
       });
     }
-    const max = this.mobile ? (grand ? 1250 : 760) : (grand ? 2600 : 1700);
+    const max = this.mobile ? 760 : 1700;
     if (this.sparks.length > max) this.sparks.splice(0, this.sparks.length - max);
   }
 }

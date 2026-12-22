@@ -108,9 +108,9 @@ export class ShootingStar {
       .addScaledVector(this._forwardXZ, travelDepth)
       .normalize();
 
-    this.duration = 2.9 + Math.random() * 0.9;
-    this.speed = 10 + Math.random() * 4;
-    this.trailLength = 10 + Math.random() * 4;
+    this.duration = 1.2 + Math.random() * 0.45;
+    this.speed = 21 + Math.random() * 9;
+    this.trailLength = 13 + Math.random() * 6;
     this.halfWidth = 0.18 + Math.random() * 0.08;
     this.age = 0;
     this.active = true;
@@ -134,7 +134,7 @@ export class ShootingStar {
     if (p >= 1) {
       this.active = false;
       this.mesh.visible = false;
-      this.cooldown = 10 + Math.random() * 5;
+      this.cooldown = 6.5 + Math.random() * 5.0;
       return;
     }
 

@@ -48,7 +48,7 @@ export class SoundEngine {
     this._samplesPromise = null;
     this._preloadTimer = 0;
     this._duckRestoreTimer = 0;
-    this._lastLiftMs = -Infinity;
+    this._lastLiftMs = 0;
     this.lastSparkMs = 0;
     this.sparkIndex = 0;
     this._iosHtmlAudio = null;

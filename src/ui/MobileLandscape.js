@@ -38,33 +38,27 @@ export async function exitFullscreen() {
   }
 }
 
-/**
- * 手机横屏只保留在控制台里的手动开关；进场时不再显示大号悬浮按钮。
- * 播放态仍会收起控制坞/顶栏，点击画布可临时展开。
- */
 export function setupMobileLandscape(button, toolbarButton, mobile, hideToolbar = () => {}) {
   if (!mobile) return;
   const portrait = window.matchMedia('(orientation: portrait)');
   let enabled = false;
+  let entryPosition = portrait.matches ? 'intro' : null;
   let playing = false;
   let controlsHidden = false;
   let fullscreenOwned = false;
+  let timer;
   const classes = document.body.classList;
-
   const sync = () => {
     const rotated = enabled && portrait.matches;
+    const isIntroPrompt = entryPosition === 'intro';
     const rotationChanged = classes.contains(ROTATED_CLASS) !== rotated;
     classes.toggle(ROTATED_CLASS, rotated);
     classes.toggle('mobile-playback', playing);
     classes.toggle('playback-controls-hidden', controlsHidden);
-    if (button) {
-      button.hidden = true;
-      button.classList.remove('landscape-toggle-intro');
-    }
-    if (toolbarButton) {
-      toolbarButton.hidden = false;
-      toolbarButton.textContent = enabled ? '退出横屏' : '横屏模式';
-    }
+    button.hidden = !playing || (controlsHidden && !isIntroPrompt) || (!enabled && (!entryPosition || !portrait.matches));
+    button.classList.toggle('landscape-toggle-intro', isIntroPrompt);
+    toolbarButton.hidden = !enabled && !portrait.matches;
+    button.textContent = toolbarButton.textContent = enabled ? '退出横屏' : '横屏';
     if (rotationChanged) window.dispatchEvent(new Event('resize'));
   };
 
@@ -72,6 +66,10 @@ export function setupMobileLandscape(button, toolbarButton, mobile, hideToolbar 
     if (playing === nextPlaying) return;
     playing = nextPlaying;
     controlsHidden = playing;
+    if (!playing) {
+      window.clearTimeout(timer);
+      entryPosition = null;
+    }
     sync();
     hideToolbar();
   };
@@ -84,6 +82,8 @@ export function setupMobileLandscape(button, toolbarButton, mobile, hideToolbar 
   };
 
   const toggle = () => {
+    window.clearTimeout(timer);
+    entryPosition = null;
     enabled = !enabled;
     sync();
     hideToolbar();
@@ -105,7 +105,6 @@ export function setupMobileLandscape(button, toolbarButton, mobile, hideToolbar 
       }
     }
   };
-
   const onFullscreenChange = () => {
     if (!getFullscreenElement()) fullscreenOwned = false;
   };
@@ -113,11 +112,18 @@ export function setupMobileLandscape(button, toolbarButton, mobile, hideToolbar 
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
   }
-  button?.addEventListener('click', toggle);
-  toolbarButton?.addEventListener('click', toggle);
+  button.addEventListener('click', toggle);
+  toolbarButton.addEventListener('click', toggle);
   portrait.addEventListener('change', sync);
 
   sync();
+  if (portrait.matches) {
+    timer = window.setTimeout(() => {
+      entryPosition = 'corner';
+      sync();
+    }, 4000);
+  }
+
   return { setPlaying, toggleControls };
 }
 
