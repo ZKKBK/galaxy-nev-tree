@@ -861,6 +861,13 @@ export class SceneSculpture {
     this._capture = Boolean(active);
   }
 
+  replayEntrance() {
+    if (!this.active) return;
+    this.appearance = 0;
+    this.gatherElapsed = 0;
+    this.uniforms.u_gather.value = this.gatherEnabled ? 0 : 1;
+  }
+
   setScene(atmosphere, theme, { mobile = false, brandId = 'none', logoMode = 'mark' } = {}) {
     const centerpiece = atmosphere?.centerpiece || 'tree';
     if (!atmosphere || centerpiece === 'tree') {
@@ -878,9 +885,9 @@ export class SceneSculpture {
     this.sceneId = atmosphere.id;
     this._palette = theme?.palette || null;
     this.appearance = 0;
-    this.gatherEnabled = centerpiece === 'logo';
+    this.gatherEnabled = true;
     this.gatherElapsed = 0;
-    this.uniforms.u_gather.value = this.gatherEnabled ? 0 : 1;
+    this.uniforms.u_gather.value = 0;
     this.group.visible = false;
     const count = mobile ? 3300 : 5800;
     this._sceneCount = count;
@@ -1053,7 +1060,7 @@ export class SceneSculpture {
       points.push({
         x: (nx - 0.5) * worldW,
         y: centerY + (ny - 0.5) * worldH,
-        z: (Math.random() - 0.5) * thickness,
+        z: (Math.random() - 0.5) * thickness * 1.55,
         role,
         gain: 0.55 + Math.random() * 0.48 + (isSpark ? 0.18 : 0),
         size: sizeBase * (0.65 + Math.random() * 1.05) + (isSpark ? sizeBase * 0.9 : 0),
@@ -1192,7 +1199,9 @@ export class SceneSculpture {
         camera.position.x - this.group.position.x,
         camera.position.z - this.group.position.z
       );
-      this.group.rotation.y = facing + Math.sin(elapsed * 0.3) * 0.12;
+      const swing = this.sceneId === 'ring' || this.sceneId === 'heartBalloons' ? 0.34 : 0.26;
+      this.group.rotation.y = facing + Math.sin(elapsed * 0.3) * swing;
+      this.group.rotation.x = Math.sin(elapsed * 0.23 + 0.7) * 0.065;
     }
   }
 

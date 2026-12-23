@@ -158,6 +158,8 @@ export class Experience {
 
     this.introDuration = 3.6;
     this._deliveryRevealNotified = false;
+    this._sceneGatherNotified = false;
+    this._sceneShowcaseAt = 0;
     this.introElapsed = 0;
     this.introProgress = 0;
     this.introStarBurstDone = false;
@@ -410,6 +412,8 @@ export class Experience {
     if (!atmosphere) return;
     this.atmosphereId = atmosphere.id;
     this._deliveryRevealNotified = false;
+    this._sceneGatherNotified = false;
+    this._sceneShowcaseAt = 0;
     this.setTheme(atmosphere.themeId, { rebuildSculpture: false });
     this.shootingStarsEnabled = atmosphere.shootingStars !== false;
     if (this.shootingStars) {
@@ -623,7 +627,21 @@ export class Experience {
     this.setMode('TREE');
   }
 
+  _sparkSceneCenter() {
+    if (!this.sceneSculpture?.active || !this.sceneSculpture.group.visible) return;
+    const centerY = Number.isFinite(this.sceneSculpture.centerY) ? this.sceneSculpture.centerY : 5.86;
+    this.sparkBurst.trigger(new THREE.Vector3(0, centerY, 0), this.targetTheme.sparkColors);
+  }
+
   replayIntro() {
+    const currentCenterpiece = this.atmosphereId ? (ATMOSPHERES[this.atmosphereId]?.centerpiece || 'tree') : 'tree';
+    if (currentCenterpiece !== 'tree') {
+      this.setMode('TREE');
+      this._sceneGatherNotified = false;
+      this._sceneShowcaseAt = 0;
+      this.sceneSculpture?.replayEntrance?.();
+      return;
+    }
     this.focusedPhotoId = null;
     this.setMode('TREE');
     this.introElapsed = 0;
@@ -1258,6 +1276,17 @@ export class Experience {
       ) {
         this._deliveryRevealNotified = true;
         this.onSceneReveal(this.atmosphereId);
+      }
+      if (this.sceneSculpture?.active && this.sceneSculpture.gatherEnabled) {
+        const gathered = this.sceneSculpture.gatherElapsed >= this.sceneSculpture.gatherDuration;
+        if (gathered && !this._sceneGatherNotified) {
+          this._sceneGatherNotified = true;
+          this._sceneShowcaseAt = this.elapsed + 11;
+          this._sparkSceneCenter();
+        } else if (gathered && this._sceneShowcaseAt && this.elapsed >= this._sceneShowcaseAt) {
+          this._sceneShowcaseAt = this.elapsed + 12;
+          this._sparkSceneCenter();
+        }
       }
       this.sparkBurst.update(dt, pixelScale);
       if (this.shootingStarsEnabled) {
