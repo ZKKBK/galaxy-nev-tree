@@ -4349,6 +4349,316 @@ body.festival-art-mode .hero-subtitle {
   }
 }
 
+/* 底部 dock：左车型菜单、中场景、右设置；弹层与 dock 等宽。 */
+body .control-deck.scenes-only {
+  width: min(1000px, calc(100 * var(--view-w) - 24px));
+  max-width: calc(100 * var(--view-w) - 24px);
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.control-deck.scenes-only .deck-atmosphere {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.control-deck.scenes-only .brand-picker {
+  position: static;
+  top: auto;
+  right: auto;
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  transform: none;
+}
+
+.control-deck .brand-picker-trigger,
+.dock-settings-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 68px;
+  min-height: 0;
+  width: 94px;
+  max-width: none;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 17px;
+  background: transparent;
+  color: #e1e1e6;
+  box-shadow: none;
+  font: 500 12px/1.1 var(--font-ui);
+  cursor: pointer;
+}
+
+.control-deck .brand-picker-trigger {
+  position: relative;
+  width: 112px;
+}
+
+.control-deck .brand-picker-trigger:hover,
+.dock-settings-btn:hover {
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.1);
+  border-color: rgba(var(--accent-rgb), 0.35);
+}
+
+.control-deck .brand-picker-mark {
+  width: 28px;
+  height: 23px;
+}
+
+.control-deck .brand-picker-mark .brand-mark {
+  width: 27px;
+  height: 21px;
+}
+
+.control-deck .brand-picker-name {
+  max-width: 98px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.control-deck .brand-picker-chevron {
+  position: absolute;
+  right: 9px;
+  bottom: 8px;
+  width: 9px;
+  height: 9px;
+  opacity: 0.55;
+}
+
+.dock-settings-btn svg {
+  width: 25px;
+  height: 25px;
+}
+
+/* 品牌菜单浮层与 dock 等宽，位于 dock 正上方。 */
+#brand-picker-menu {
+  position: fixed !important;
+  top: auto !important;
+  right: auto !important;
+  left: var(--dock-left) !important;
+  bottom: var(--dock-popover-bottom, 96px) !important;
+  width: var(--dock-w, min(1000px, calc(100vw - 24px))) !important;
+  max-height: min(64vh, 620px);
+  z-index: 46;
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 22px;
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  background: rgba(10, 10, 18, 0.97);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.brand-picker-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.brand-picker-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.brand-picker-group-title {
+  margin: 0 4px;
+  color: rgba(255, 246, 232, 0.6);
+  font: 600 12px/1.2 var(--font-ui);
+  letter-spacing: 0.12em;
+}
+
+.brand-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 6px;
+}
+
+.brand-picker-none .brand-picker-grid {
+  grid-template-columns: minmax(140px, 190px);
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* 设置面板改成 dock 上方的同宽浮层，不再从右侧滑出。 */
+#settings-panel.settings-panel {
+  position: fixed !important;
+  z-index: 45 !important;
+  top: auto !important;
+  right: auto !important;
+  left: var(--dock-left) !important;
+  bottom: var(--dock-popover-bottom, 96px) !important;
+  width: var(--dock-w, min(1000px, calc(100vw - 24px))) !important;
+  height: auto !important;
+  max-height: min(64vh, 660px) !important;
+  border-radius: 24px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px) scale(0.985);
+  transform-origin: bottom center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, visibility 0.35s;
+}
+
+body.settings-open #settings-panel.settings-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+/* 场景按钮在全屏/矮屏下保留足够的内边距，避免文字贴住边框。 */
+.scenes-only .atmo-btn {
+  height: 70px;
+  padding: 6px 4px 8px;
+  gap: 5px;
+  line-height: 1;
+}
+
+.scenes-only .atmo-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 18px;
+}
+
+.scenes-only .atmo-text strong {
+  line-height: 1.15;
+}
+
+@media (max-width: 640px) {
+  body .control-deck.scenes-only {
+    width: calc(100 * var(--view-w) - 24px);
+    gap: 5px;
+  }
+
+  .control-deck .brand-picker-trigger,
+  .dock-settings-btn {
+    width: 46px;
+    height: 44px;
+    padding: 2px;
+    border-radius: 14px;
+  }
+
+  .control-deck .brand-picker-name,
+  .control-deck .brand-picker-chevron,
+  .dock-settings-btn span {
+    display: none;
+  }
+
+  .control-deck .brand-picker-mark {
+    width: 25px;
+    height: 21px;
+  }
+
+  .control-deck.scenes-only .atmo-btn {
+    height: 44px;
+    padding: 0 3px;
+    gap: 4px;
+  }
+
+  #brand-picker-menu,
+  #settings-panel.settings-panel {
+    max-height: min(68vh, 560px);
+  }
+
+  .brand-picker-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+}
+
+@media (max-width: 374px) {
+  .control-deck .brand-picker-mark {
+    width: 22px;
+    height: 18px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .scenes-only .atmo-btn {
+    height: 50px;
+    padding: 3px 3px 5px;
+    gap: 3px;
+  }
+}
+
+body.landscape-rotated .scenes-only .atmo-btn {
+  height: 50px;
+  padding: 3px 3px 5px;
+  gap: 3px;
+}
+
+/* 顶部工具条移到 dock 上方，宽屏显示文字名称。 */
+.utility-bar {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(var(--deck-bottom) + var(--deck-h, 86px) + 10px);
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.utility-bar .topbar-actions {
+  pointer-events: auto;
+  gap: 6px;
+}
+
+.utility-bar .orb-btn {
+  flex: 0 0 auto;
+}
+
+.utility-bar .orb-btn::after {
+  display: none;
+  content: "";
+}
+
+@media (min-width: 1000px) {
+  .utility-bar .orb-btn {
+    width: auto;
+    min-width: 72px;
+    padding: 0 13px;
+    gap: 6px;
+  }
+
+  .utility-bar .orb-btn::after {
+    display: inline;
+    font: 500 12px/1 var(--font-ui);
+    letter-spacing: 0.04em;
+  }
+
+  .utility-bar #btn-sound::after { content: "音乐"; }
+  .utility-bar #btn-toolbar-hide::after { content: "沉浸"; }
+  .utility-bar #btn-full::after { content: "全屏"; }
+}
+
+body.intro-pending .utility-bar,
+body.is-fullscreen .utility-bar,
+body.toolbar-hidden .utility-bar {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.hint:not(.is-toast) {
+  bottom: calc(var(--deck-bottom) + var(--deck-h, 86px) + 62px);
+}
+
+.hint.is-toast {
+  bottom: calc(var(--deck-bottom) + var(--deck-h, 86px) + 68px) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .delivery-blessing-line,
   .delivery-char,

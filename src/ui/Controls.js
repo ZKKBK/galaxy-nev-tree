@@ -5,7 +5,7 @@ import {
   formatAtmosphereChip,
   getAtmosphere,
 } from '../config/atmospheres.js';
-import { BRANDS, BRAND_NONE, BRAND_ORDER, brandMarkSvg, getBrand } from '../config/brands.js';
+import { BRANDS, BRAND_GROUPS, BRAND_NONE, BRAND_ORDER, brandMarkSvg, getBrand } from '../config/brands.js';
 import { ATMOSPHERE_THEME_ORDER, THEME_ORDER, THEMES } from '../config/themes.js';
 import { FESTIVALS } from '../config/festivals.js';
 import { FESTIVAL_ART } from '../config/festivalArt.js';
@@ -181,6 +181,7 @@ export class Controls {
     this.btnTextHide = document.getElementById('btn-text-hide');
     this.textHidden = false;
     this._fullscreenUiTimer = 0;
+    this.utilityBar = document.querySelector('.utility-bar');
     this.btnSound = document.getElementById('btn-sound');
     this.btnMusicNext = document.getElementById('btn-music-next');
     this.trackDisplay = document.getElementById('track-display');
@@ -271,12 +272,12 @@ export class Controls {
     this._initGreeting();
     this._initAtmosphereTabs();
     this._initBrandTiles();
+    this._initDockPanels();
     this._initBrandPicker();
     this._initDeliveryCenter();
     this._initThemeSwatches();
     this._initDeliveryLogoButtons();
     this._initSolarTerms();
-    this._applyTextHidden(this._loadTextHidden());
     this._initHintText();
     this._initDeckMetrics();
     this._bindEvents();
@@ -1027,8 +1028,7 @@ export class Controls {
   _initBrandPicker() {
     if (!this.brandPickerList) return;
     this.brandPickerList.innerHTML = '';
-    const order = ['none', ...BRAND_ORDER];
-    for (const id of order) {
+    const makeButton = (id) => {
       const brand = id === 'none' ? BRAND_NONE : getBrand(id);
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1039,12 +1039,31 @@ export class Controls {
         this.switchBrand(id);
         this.closeBrandPicker();
       });
-      this.brandPickerList.appendChild(btn);
       this.brandPickerButtons.set(id, btn);
-    }
+      return btn;
+    };
+    const addSection = (title, ids, extraClass = '') => {
+      const section = document.createElement('section');
+      section.className = `brand-picker-group ${extraClass}`.trim();
+      if (title) {
+        const heading = document.createElement('h3');
+        heading.className = 'brand-picker-group-title';
+        heading.textContent = title;
+        section.appendChild(heading);
+      }
+      const grid = document.createElement('div');
+      grid.className = 'brand-picker-grid';
+      for (const id of ids) grid.appendChild(makeButton(id));
+      section.appendChild(grid);
+      this.brandPickerList.appendChild(section);
+    };
+    addSection('', ['none'], 'brand-picker-none');
+    for (const group of BRAND_GROUPS) addSection(group.name, group.ids);
   }
 
   openBrandPicker() {
+    this.setSettingsOpen(false);
+    this._syncDeckHeight?.();
     this.brandPickerMenu?.classList.remove('hidden');
     this.brandPickerTrigger?.setAttribute('aria-expanded', 'true');
     this.brandPickerButtons.get(this.brandId)?.focus();
@@ -1384,17 +1403,34 @@ export class Controls {
     });
   }
 
+  _initDockPanels() {
+    // 面板提升到顶层，避免被 dock 的 transform/backdrop-filter 形成固定定位包含块。
+    if (this.brandPickerMenu && this.brandPickerMenu.parentElement !== document.body) {
+      document.body.appendChild(this.brandPickerMenu);
+    }
+  }
+
   _initDeckMetrics() {
     this.deckEl = this.deckEl || document.querySelector('.control-deck');
     if (!this.deckEl) return;
     this._syncDeckHeight = () => {
-      const height = this.deckEl?.offsetHeight || 0;
+      if (!this.deckEl) return;
+      const rect = this.deckEl.getBoundingClientRect();
+      const height = this.deckEl.offsetHeight || rect.height || 0;
       if (height > 0) document.documentElement.style.setProperty('--deck-h', `${height}px`);
+      if (rect.width > 0) {
+        const utilityRect = this.utilityBar?.getBoundingClientRect();
+        const panelTop = utilityRect && utilityRect.height > 0 ? Math.min(rect.top, utilityRect.top) : rect.top;
+        document.documentElement.style.setProperty('--dock-w', `${rect.width}px`);
+        document.documentElement.style.setProperty('--dock-left', `${rect.left}px`);
+        document.documentElement.style.setProperty('--dock-popover-bottom', `${window.innerHeight - panelTop + 10}px`);
+      }
     };
     this._syncDeckHeight();
     if (typeof ResizeObserver === 'function') {
       this._deckResizeObserver = new ResizeObserver(() => this._syncDeckHeight());
       this._deckResizeObserver.observe(this.deckEl);
+      if (this.utilityBar) this._deckResizeObserver.observe(this.utilityBar);
     }
     window.addEventListener('resize', this._syncDeckHeight);
   }
@@ -1942,7 +1978,10 @@ export class Controls {
   setSettingsOpen(open) {
     const next = Boolean(open) && !document.body.classList.contains('is-fullscreen');
     const returnFocus = !next && this.settingsPanel?.contains(document.activeElement);
-    if (next) this.closeBrandPicker();
+    if (next) {
+      this.closeBrandPicker();
+      this._syncDeckHeight?.();
+    }
     this.settingsOpen = next;
     document.body.classList.toggle('settings-open', next);
     this.settingsBackdrop?.classList.toggle('hidden', !next);
@@ -2042,12 +2081,14 @@ export class Controls {
       this.closeBrandPicker();
     }
     const active = document.activeElement;
-    const targets = [...document.querySelectorAll('.topbar, .control-deck')];
+    const targets = [...document.querySelectorAll('.topbar, .control-deck, .utility-bar')];
     const moveFocus = next
       ? targets.some((node) => node.contains(active))
       : active === this.btnToolbarShow;
     this.toolbarHidden = next;
     document.body.classList.toggle('toolbar-hidden', next);
+    document.body.classList.toggle('text-hidden', next);
+    this.textHidden = next;
     for (const node of targets) node.inert = next;
     this.btnToolbarShow?.classList.toggle('hidden', !next);
     if (moveFocus) (next ? this.btnToolbarShow : this.btnToolbarHide)?.focus?.({ preventScroll: true });
@@ -2341,12 +2382,19 @@ export class Controls {
     });
 
     this.brandPicker?.addEventListener('focusout', event => {
-      if (event.relatedTarget && !this.brandPicker.contains(event.relatedTarget)) this.closeBrandPicker();
+      if (!event.relatedTarget) return;
+      if (!this.brandPicker.contains(event.relatedTarget) && !this.brandPickerMenu?.contains(event.relatedTarget)) this.closeBrandPicker();
     });
     this.brandPickerTrigger?.addEventListener('click', () => this.toggleBrandPicker());
     document.addEventListener('pointerdown', (event) => {
-      if (!this.brandPicker) return;
-      if (!this.brandPicker.contains(event.target)) this.closeBrandPicker();
+      const inBrandPicker = Boolean(
+        (this.brandPicker && this.brandPicker.contains(event.target)) ||
+        (this.brandPickerMenu && this.brandPickerMenu.contains(event.target))
+      );
+      if (!inBrandPicker) this.closeBrandPicker();
+      if (this.settingsOpen && this.settingsPanel && !this.settingsPanel.contains(event.target) && !this.btnSettings?.contains(event.target)) {
+        this.setSettingsOpen(false);
+      }
     });
     this.btnSolarTerms?.addEventListener('click', () => this.openSolarModal());
     this.btnSolarClose?.addEventListener('click', () => this.closeSolarModal());
