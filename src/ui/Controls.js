@@ -7,12 +7,8 @@ import {
 } from '../config/atmospheres.js';
 import { BRANDS, BRAND_GROUPS, BRAND_NONE, BRAND_ORDER, brandMarkSvg, getBrand } from '../config/brands.js';
 import { ATMOSPHERE_THEME_ORDER, THEME_ORDER, THEMES } from '../config/themes.js';
-import { FESTIVALS } from '../config/festivals.js';
-import { FESTIVAL_ART } from '../config/festivalArt.js';
 import { CLOUD_SHARE_ENABLED } from '../config/supabase.js';
-import { normalizeImageFile } from '../storage/PhotoStore.js';
 import { MAX_SHARE_PHOTOS, treeShareUrl } from '../storage/TreeShare.js';
-import { TreeShareDialog } from './TreeShareDialog.js';
 import { BlessingFinale } from './BlessingFinale.js';
 import {
   getFullscreenElement,
@@ -131,9 +127,6 @@ export class Controls {
       document.getElementById('input-delivery-line1'),
       document.getElementById('input-delivery-line2'),
     ].filter(Boolean);
-    this.festivalArt = document.getElementById('festival-art');
-    this.festivalArtIcon = document.getElementById('festival-art-icon');
-    this.festivalArtName = document.getElementById('festival-art-name');
     this.experience.setDeliveryCenterMode?.(this.atmosphereId === 'delivery' ? this.deliveryCenterMode : 'logo');
     // 提车场景统一使用图形车标，不再提供英文文字车标。
     this.deliveryLogoMode = 'mark';
@@ -148,12 +141,7 @@ export class Controls {
     this.brandPickerName = document.getElementById('brand-picker-name');
     this.brandPickerList = document.getElementById('brand-picker-list');
     this.brandPickerButtons = new Map();
-    this.btnSolarTerms = document.getElementById('btn-solar-terms');
-    this.solarWatermark = document.getElementById('solar-watermark');
-    this.solarModal = document.getElementById('solar-modal');
-    this.btnSolarClose = document.getElementById('btn-solar-close');
-    this.solarBody = document.getElementById('solar-body');
-    this.solarButtons = new Map();
+    this._brandPickerBuilt = false;
     this.btnSettings = document.getElementById('btn-settings');
     this.btnSettingsClose = document.getElementById('btn-settings-close');
     this.settingsPanel = document.getElementById('settings-panel');
@@ -177,7 +165,7 @@ export class Controls {
     this.btnReset = document.getElementById('btn-reset');
     this.btnFull = document.getElementById('btn-full');
     this.btnToolbarHide = document.getElementById('btn-toolbar-hide');
-    this.btnToolbarShow = document.getElementById('btn-toolbar-show');
+
     this.btnTextHide = document.getElementById('btn-text-hide');
     this.textHidden = false;
     this._fullscreenUiTimer = 0;
@@ -273,11 +261,9 @@ export class Controls {
     this._initAtmosphereTabs();
     this._initBrandTiles();
     this._initDockPanels();
-    this._initBrandPicker();
     this._initDeliveryCenter();
     this._initThemeSwatches();
     this._initDeliveryLogoButtons();
-    this._initSolarTerms();
     this._initHintText();
     this._initDeckMetrics();
     this._bindEvents();
@@ -344,7 +330,8 @@ export class Controls {
     } else {
       this.storedPhotosReady = this._loadStoredPhotos();
       if (CLOUD_SHARE_ENABLED) {
-        new TreeShareDialog(() => ({
+        import('./TreeShareDialog.js').then(({ TreeShareDialog }) => {
+          new TreeShareDialog(() => ({
           greeting: this.savedGreeting,
           subtitle: this.subtitle,
           showSubtitle: this.showSubtitle,
@@ -356,6 +343,7 @@ export class Controls {
           photos: this.experience.photoWall.items.map((photo) => photo.dataUrl),
           captureTree: () => this.experience.captureTreePosterFrame(),
         }));
+        });
       } else {
         // 纯静态部署时默认关闭依赖 Supabase 的云端二维码分享；核心体验不依赖任何服务器。
         document.getElementById('btn-tree-share')?.classList.add('hidden');
@@ -898,7 +886,8 @@ export class Controls {
       if (this.shared || event.altKey || event.metaKey || event.ctrlKey) return;
       const index = ATMOSPHERE_ORDER.indexOf(event.target.dataset.atmosphereId);
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
-      const columns = getComputedStyle(this.atmosphereGroup).gridTemplateColumns.split(' ').length;
+      const grid = this.atmosphereGroup.closest('.deck-atmosphere') || this.atmosphereGroup;
+      const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
       const target = sceneTabTarget(index, columns, event.key);
       if (!target) return;
       event.preventDefault();
@@ -1026,7 +1015,8 @@ export class Controls {
   }
 
   _initBrandPicker() {
-    if (!this.brandPickerList) return;
+    if (!this.brandPickerList || this._brandPickerBuilt) return;
+    this._brandPickerBuilt = true;
     this.brandPickerList.innerHTML = '';
     const makeButton = (id) => {
       const brand = id === 'none' ? BRAND_NONE : getBrand(id);
@@ -1059,10 +1049,12 @@ export class Controls {
     };
     addSection('', ['none'], 'brand-picker-none');
     for (const group of BRAND_GROUPS) addSection(group.name, group.ids);
+    this.syncBrandUI();
   }
 
   openBrandPicker() {
     this.setSettingsOpen(false);
+    this._initBrandPicker();
     this._syncDeckHeight?.();
     document.body.classList.add('brand-menu-open');
     this.brandPickerMenu?.classList.remove('hidden');
@@ -1082,62 +1074,6 @@ export class Controls {
     if (!this.brandPickerMenu) return;
     if (this.brandPickerMenu.classList.contains('hidden')) this.openBrandPicker();
     else this.closeBrandPicker();
-  }
-
-  _initSolarTerms() {
-    if (!this.solarBody) return;
-    this.solarBody.innerHTML = '';
-    const festivalSection = document.createElement('section');
-    festivalSection.className = 'solar-season';
-    const festivalGrid = document.createElement('div');
-    festivalGrid.className = 'solar-grid';
-    for (const festival of FESTIVALS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'solar-term-btn';
-      btn.dataset.termId = festival.id;
-      btn.title = `${festival.name} · ${festival.chip}`;
-      btn.setAttribute('aria-label', `切换到${festival.name}场景`);
-      btn.setAttribute('aria-pressed', 'false');
-      btn.innerHTML = `<strong>${festival.name}</strong><small>${festival.greeting}</small>`;
-      btn.addEventListener('click', () => {
-        this.closeSolarModal();
-        this.switchAtmosphere(festival.id);
-      });
-      festivalGrid.appendChild(btn);
-      this.solarButtons.set(festival.id, btn);
-    }
-    festivalSection.appendChild(festivalGrid);
-    this.solarBody.appendChild(festivalSection);
-  }
-
-  openSolarModal() {
-    if (!this.solarModal || this.shared) return;
-    this.setSettingsOpen(false);
-    this.closeBrandPicker();
-    this.solarModal.classList.remove('hidden');
-    this.solarModal.setAttribute('aria-hidden', 'false');
-    this.btnSolarTerms?.setAttribute('aria-expanded', 'true');
-    this.syncSolarUI();
-    (this.solarButtons.get(this.atmosphereId) || this.btnSolarClose)?.focus();
-  }
-
-  closeSolarModal() {
-    if (this.solarModal?.contains(document.activeElement)) this.btnSolarTerms?.focus({ preventScroll: true });
-    this.solarModal?.classList.add('hidden');
-    this.solarModal?.setAttribute('aria-hidden', 'true');
-    this.btnSolarTerms?.setAttribute('aria-expanded', 'false');
-  }
-
-  syncSolarUI() {
-    const atmosphere = this._atmosphere();
-    const solarActive = Boolean(atmosphere.solar || atmosphere.festival);
-    this.btnSolarTerms?.classList.toggle('active', solarActive);
-    for (const [id, btn] of this.solarButtons) {
-      const active = id === this.atmosphereId;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    }
   }
 
   _loadDeliveryCenterMode() {
@@ -1207,31 +1143,6 @@ export class Controls {
       });
     });
     this._layoutDeliveryTextSize();
-  }
-
-  _renderFestivalArt(atmosphere) {
-    if (!this.festivalArt) return;
-    const palette = Array.isArray(atmosphere.fxColors) && atmosphere.fxColors.length
-      ? atmosphere.fxColors
-      : ['#fff3d6'];
-    this.festivalArt.style.setProperty('--art-a', palette[0] || '#fff3d6');
-    this.festivalArt.style.setProperty('--art-b', palette[1] || palette[0] || '#ffd37a');
-    this.festivalArt.style.setProperty('--art-c', palette[2] || palette[0] || '#8fe8ff');
-    this.festivalArt.style.setProperty('--art-d', palette[3] || palette[1] || '#ff9d6b');
-    if (this.festivalArtIcon) this.festivalArtIcon.innerHTML = FESTIVAL_ART[atmosphere.id] || '';
-    if (!this.festivalArtName) return;
-    const name = atmosphere.festivalName || atmosphere.name || '';
-    this.festivalArtName.innerHTML = '';
-    [...name].forEach((char, index) => {
-      const span = document.createElement('span');
-      span.className = 'festival-art-char';
-      span.style.setProperty('--char-a', palette[index % palette.length]);
-      span.style.setProperty('--char-b', palette[(index + 1) % palette.length]);
-      span.style.setProperty('--char-c', palette[(index + 2) % palette.length]);
-      span.style.animationDelay = `${index * 85}ms`;
-      span.textContent = char;
-      this.festivalArtName.appendChild(span);
-    });
   }
 
   _layoutDeliveryTextSize() {
@@ -1509,21 +1420,13 @@ export class Controls {
     root.setProperty('--greeting-shadow', theme.textShadow);
     document.body.dataset.atmosphere = atmosphere.id;
     document.body.dataset.greetingFont = atmosphere.greetingFont || 'script';
-    document.body.classList.toggle('solar-mode', Boolean(atmosphere.solar));
     const deliveryTextMode = atmosphere.id === 'delivery' && this.deliveryCenterMode === 'text';
     document.body.classList.toggle('delivery-text-mode', deliveryTextMode);
     this.experience.setDeliveryCenterMode?.(deliveryTextMode ? 'text' : 'logo');
     if (deliveryTextMode) this._renderDeliveryText();
-    const festivalArtMode = Boolean(atmosphere.festival);
-    document.body.classList.toggle('festival-art-mode', festivalArtMode);
-    if (festivalArtMode) this._renderFestivalArt(atmosphere);
     this._syncDefaultTitle();
-    if (atmosphere.solar) document.body.dataset.season = atmosphere.season;
-    else delete document.body.dataset.season;
-    if (this.solarWatermark) this.solarWatermark.textContent = atmosphere.solar ? (atmosphere.solarTerm || atmosphere.name) : '';
     if (this.atmosphereEyebrow) this.atmosphereEyebrow.textContent = atmosphere.eyebrow;
     this._updateAtmosphereChip();
-    this.syncSolarUI();
     for (const [id, btn] of this.atmosphereButtons) {
       const active = id === this.atmosphereId;
       btn.classList.toggle('active', active);
@@ -1542,8 +1445,9 @@ export class Controls {
     }
     const activeBrand = getBrand(this.brandId);
     if (this.brandPickerMark) this.brandPickerMark.innerHTML = brandMarkSvg(activeBrand, 'brand-mark');
-    this.brandPickerTrigger?.setAttribute('aria-label', '选择车标，当前为' + activeBrand.name);
-    if (this.brandPickerName) this.brandPickerName.textContent = this.brandId === 'none' ? '选择车标' : activeBrand.name;
+    this.brandPickerTrigger?.setAttribute('aria-label', '车标，当前为' + activeBrand.name);
+    this.brandPickerTrigger?.setAttribute('title', `车标 · ${activeBrand.name}`);
+    if (this.brandPickerName) this.brandPickerName.textContent = '车标';
     for (const [id, btn] of this.brandPickerButtons) {
       const active = id === this.brandId;
       btn.classList.toggle('active', active);
@@ -1555,7 +1459,6 @@ export class Controls {
 
   switchAtmosphere(atmosphereId) {
     if (this.shared || !ATMOSPHERES[atmosphereId] || atmosphereId === this.atmosphereId) return;
-    this.closeSolarModal();
     if (this.editingGreeting) this._finishEditGreeting(true);
     if (this.editingSubtitle) this._finishEditSubtitle(true);
     this.cancelIntroPoetry();
@@ -2081,9 +1984,7 @@ export class Controls {
     }
     const active = document.activeElement;
     const targets = [...document.querySelectorAll('.topbar, .control-deck, .side-nav')];
-    const moveFocus = next
-      ? targets.some((node) => node.contains(active))
-      : active === this.btnToolbarShow;
+    const moveFocus = next && targets.some((node) => node.contains(active));
     this.toolbarHidden = next;
     document.body.classList.toggle('toolbar-hidden', next);
     document.body.classList.toggle('text-hidden', next);
@@ -2095,8 +1996,7 @@ export class Controls {
     } else if (document.body.classList.contains('is-fullscreen')) {
       this._revealFullscreenExit();
     }
-    this.btnToolbarShow?.classList.toggle('hidden', !next);
-    if (moveFocus) (next ? this.btnToolbarShow : this.btnToolbarHide)?.focus?.({ preventScroll: true });
+    if (moveFocus) this.experience?.canvas?.focus?.({ preventScroll: true });
   }
 
   startFireworks() {
@@ -2112,16 +2012,16 @@ export class Controls {
       document.getElementById('tree-share-dialog')?.open
     ) return;
     if (e.key === 'Escape') {
+      if (this.toolbarHidden) {
+        this.setToolbarHidden(false);
+        return;
+      }
       if (this.settingsOpen) {
         this.setSettingsOpen(false);
         return;
       }
       if (this.brandPickerMenu && !this.brandPickerMenu.classList.contains('hidden')) {
         this.closeBrandPicker();
-        return;
-      }
-      if (this.solarModal && !this.solarModal.classList.contains('hidden')) {
-        this.closeSolarModal();
         return;
       }
       if (this.copyModal && !this.copyModal.classList.contains('hidden')) {
@@ -2151,7 +2051,7 @@ export class Controls {
       return;
     }
     const dialog = this.settingsOpen ? this.settingsPanel :
-      [this.solarModal, this.copyModal, this.blessingModal, this.photoModal].find(el => el && !el.classList.contains('hidden'));
+      [this.copyModal, this.blessingModal, this.photoModal].find(el => el && !el.classList.contains('hidden'));
     if (dialog) {
       if (e.key === 'Tab') {
         const stops = Array.from(dialog.querySelectorAll('button:enabled, input:enabled, textarea, select, a[href], [tabindex="0"]'))
@@ -2342,6 +2242,8 @@ export class Controls {
       for (const file of accepted) {
         if (this.experience.photoWall.items.length >= MAX_SHARE_PHOTOS) break;
         try {
+          const { normalizeImageFile } = await import('../storage/PhotoStore.js');
+
           const normalized = await normalizeImageFile(file);
           const item = {
             id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -2400,11 +2302,6 @@ export class Controls {
         this.setSettingsOpen(false);
       }
     });
-    this.btnSolarTerms?.addEventListener('click', () => this.openSolarModal());
-    this.btnSolarClose?.addEventListener('click', () => this.closeSolarModal());
-    this.solarModal?.addEventListener('click', (event) => {
-      if (event.target === this.solarModal) this.closeSolarModal();
-    });
     this.btnFull?.addEventListener('click', () => this._toggleFullscreen());
     this.btnFullscreenExit?.addEventListener('click', () => {
       exitFullscreen().then(() => this.syncFullscreenUI());
@@ -2412,8 +2309,20 @@ export class Controls {
     document.addEventListener('fullscreenchange', () => this.syncFullscreenUI());
     document.addEventListener('webkitfullscreenchange', () => this.syncFullscreenUI());
     this.btnToolbarHide?.addEventListener('click', () => this.setToolbarHidden(true));
-    this.btnToolbarShow?.addEventListener('click', () => this.setToolbarHidden(false));
     this.btnTextHide?.addEventListener('click', () => this._toggleTextHidden());
+    let immersiveTap = null;
+    const clearImmersiveTap = () => { immersiveTap = null; };
+    window.addEventListener('pointerdown', (event) => {
+      if (!this.toolbarHidden || event.button !== 0) { clearImmersiveTap(); return; }
+      immersiveTap = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    }, { capture: true, passive: true });
+    window.addEventListener('pointerup', (event) => {
+      if (!this.toolbarHidden || !immersiveTap || event.pointerId !== immersiveTap.pointerId) return;
+      const moved = Math.hypot(event.clientX - immersiveTap.x, event.clientY - immersiveTap.y);
+      clearImmersiveTap();
+      if (moved <= 8) this.setToolbarHidden(false);
+    }, { capture: true, passive: true });
+    window.addEventListener('pointercancel', clearImmersiveTap, { passive: true });
     document.addEventListener(
       'pointerdown',
       (event) => {

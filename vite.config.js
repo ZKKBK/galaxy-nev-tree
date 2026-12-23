@@ -2,6 +2,10 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   base: './',
+  build: {
+    // Keep font files as separate cacheable requests instead of base64-inlining the small subsets.
+    assetsInlineLimit: 0,
+  },
   server: {
     host: '127.0.0.1',
     port: 5173,

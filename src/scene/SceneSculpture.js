@@ -590,7 +590,7 @@ function drawLogoCanvas(brandId, logoMode = 'mark') {
   return { canvas, worldW: 7.2, worldH: 7.2, centerY: 5.85, thickness: 0.72, sizeBase: 0.07, sparkChance: 0.12 };
 }
 
-function drawCarCanvas() {
+function drawCarCanvas(includeWheels = true, cutWindows = true) {
   const canvas = document.createElement('canvas');
   canvas.width = 960;
   canvas.height = 520;
@@ -623,42 +623,46 @@ function drawCarCanvas() {
     ctx.arc(wheel.x, wheel.y, 80, 0, TAU);
     ctx.fill();
   }
-  ctx.globalCompositeOperation = 'source-over';
-  for (const wheel of wheels) {
-    ctx.beginPath();
-    ctx.arc(wheel.x, wheel.y, 62, 0, TAU);
-    ctx.fill();
-  }
-  ctx.globalCompositeOperation = 'destination-out';
-  for (const wheel of wheels) {
-    ctx.beginPath();
-    ctx.arc(wheel.x, wheel.y, 27, 0, TAU);
-    ctx.fill();
-    for (let spoke = 0; spoke < 5; spoke++) {
-      const angle = (spoke / 5) * TAU + 0.3;
-      ctx.save();
-      ctx.translate(wheel.x, wheel.y);
-      ctx.rotate(angle);
-      ctx.fillRect(10, -6, 48, 12);
-      ctx.restore();
+  if (includeWheels) {
+    ctx.globalCompositeOperation = 'source-over';
+    for (const wheel of wheels) {
+      ctx.beginPath();
+      ctx.arc(wheel.x, wheel.y, 62, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const wheel of wheels) {
+      ctx.beginPath();
+      ctx.arc(wheel.x, wheel.y, 27, 0, TAU);
+      ctx.fill();
+      for (let spoke = 0; spoke < 5; spoke++) {
+        const angle = (spoke / 5) * TAU + 0.3;
+        ctx.save();
+        ctx.translate(wheel.x, wheel.y);
+        ctx.rotate(angle);
+        ctx.fillRect(10, -6, 48, 12);
+        ctx.restore();
+      }
     }
   }
 
   // 车窗镂空
-  ctx.beginPath();
-  ctx.moveTo(342, 172);
-  ctx.lineTo(398, 164);
-  ctx.lineTo(420, 218);
-  ctx.lineTo(302, 218);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(426, 162);
-  ctx.lineTo(592, 148);
-  ctx.lineTo(674, 218);
-  ctx.lineTo(438, 218);
-  ctx.closePath();
-  ctx.fill();
+  if (cutWindows) {
+    ctx.beginPath();
+    ctx.moveTo(342, 172);
+    ctx.lineTo(398, 164);
+    ctx.lineTo(420, 218);
+    ctx.lineTo(302, 218);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(426, 162);
+    ctx.lineTo(592, 148);
+    ctx.lineTo(674, 218);
+    ctx.lineTo(438, 218);
+    ctx.closePath();
+    ctx.fill();
+  }
 
   ctx.globalCompositeOperation = 'source-over';
   return { canvas, worldW: 8.8, worldH: 4.76, centerY: 5.42, thickness: 0.64, sizeBase: 0.064, sparkChance: 0.09 };
@@ -1198,84 +1202,57 @@ export class SceneSculpture {
   _buildDelivery3D(count, brandId, logoMode) {
     const points = [];
     const centerY = 5.85;
-    const carBudget = Math.floor(count * 0.66);
-    const logoBudget = count - carBudget;
-    const bodyCount = Math.floor(carBudget * 0.46);
-    const cabinCount = Math.floor(carBudget * 0.15);
-    const wheelCount = Math.floor(carBudget * 0.19);
-    const hubCount = Math.floor(carBudget * 0.04);
-    const lightCount = Math.floor(carBudget * 0.02);
-    const windowCount = Math.floor(carBudget * 0.08);
-    const dustCount = Math.max(0, carBudget - bodyCount - cabinCount - wheelCount - hubCount - lightCount - windowCount);
-    this._boxPoints(points, {
-      cx: 0, cy: 4.05, cz: 0, w: 3.5, h: 0.78, d: 1.7,
-      count: bodyCount,
-      roleFn: () => pickWeighted([[1, 0.75], [2, 0.2], [0, 0.05]]),
-      size: 0.073, sparkChance: 0.12,
-    });
-    this._boxPoints(points, {
-      cx: 0, cy: 4.72, cz: 0, w: 1.8, h: 0.6, d: 1.36,
-      count: cabinCount,
-      roleFn: () => pickWeighted([[2, 0.65], [1, 0.25], [4, 0.1]]),
-      size: 0.068, sparkChance: 0.14,
-    });
-    for (const side of [-1, 1]) {
-      for (const x of [-0.42, 0.42]) {
-        this._boxPoints(points, {
-          cx: x, cy: 4.83, cz: side * 0.7, w: 0.5, h: 0.3, d: 0.03,
-          count: Math.floor(windowCount / 4),
-          roleFn: () => pickWeighted([[3, 0.8], [1, 0.2]]),
-          size: 0.052, sparkChance: 0.08,
-        });
-      }
-    }
-    for (const x of [-1.22, 1.22]) {
-      for (const z of [-0.94, 0.94]) {
-        this._torusPoints(points, {
-          cx: x, cy: 3.68, cz: z, major: 0.48, tube: 0.14,
-          count: Math.floor(wheelCount / 4),
-          roleFn: () => pickWeighted([[2, 0.55], [3, 0.3], [0, 0.15]]),
-          size: 0.064, sparkChance: 0.12, axis: 'z',
-        });
-        this._spherePoints(points, {
-          cx: x, cy: 3.68, cz: z, radius: 0.19,
-          count: Math.floor(hubCount / 4),
-          roleFn: () => pickWeighted([[2, 0.5], [0, 0.5]]),
-          size: 0.055, sparkChance: 0.2,
-        });
-      }
-    }
-    for (const x of [-1.63, 1.63]) {
-      for (const z of [-0.72, 0.72]) {
-        this._spherePoints(points, {
-          cx: x, cy: 4.16, cz: z, radius: 0.13,
-          count: Math.floor(lightCount / 4),
-          roleFn: () => pickWeighted([[4, 0.65], [0, 0.35]]),
-          size: 0.055, sparkChance: 0.35,
-        });
-      }
-    }
-    this._dustPoints(points, {
-      cx: 0, cy: 4.6, cz: 0, rx: 2.7, ry: 1.8, rz: 1.8,
-      count: dustCount,
-      roleFn: () => pickWeighted([[4, 0.45], [2, 0.35], [0, 0.2]]),
-      size: 0.045, sparkChance: 0.3,
-    });
+    const logoBudget = Math.floor(count * 0.67);
+    const haloBudget = Math.floor(count * 0.07);
+    const pedestalBudget = Math.floor(count * 0.09);
+    const rimBudget = Math.floor(count * 0.045);
+    const beamBudget = Math.floor(count * 0.03);
+    const dustBudget = Math.max(0, count - logoBudget - haloBudget - pedestalBudget - rimBudget - beamBudget);
     const spec = drawLogoCanvas(brandId, logoMode);
     const wordmark = logoMode === 'wordmark';
-    const logoW = wordmark ? 3.2 : 2.2;
+    const logoW = wordmark ? 3.8 : 3.15;
     const logoH = logoW * (spec.canvas.height / spec.canvas.width);
     const logoSpec = {
       ...spec,
       worldW: logoW,
       worldH: logoH,
-      centerY: wordmark ? 5.95 : 6.15,
-      thickness: wordmark ? 0.62 : 0.78,
-      sizeBase: 0.062,
+      centerY: wordmark ? 6.0 : 6.05,
+      thickness: wordmark ? 0.55 : 0.62,
+      sizeBase: 0.064,
       sparkChance: 0.12,
     };
-    const logos = this._canvasShapePoints(logoSpec, logoBudget, (nx, ny) => this._logoRole(nx, ny), 2.4);
-    this._commit(points.concat(logos), centerY);
+    points.push(...this._canvasShapePoints(logoSpec, logoBudget, (nx, ny) => this._logoRole(nx, ny), 2.4));
+    this._torusPoints(points, {
+      cx: 0, cy: 6.02, cz: -1.25, major: 1.95, tube: 0.035,
+      count: haloBudget,
+      roleFn: () => pickWeighted([[0, 0.5], [4, 0.3], [2, 0.2]]),
+      size: 0.045, sparkChance: 0.3, axis: 'z',
+    });
+    this._cylinderPoints(points, {
+      cx: 0, cy: 3.55, cz: 0, radius: 1.75, height: 0.26,
+      count: pedestalBudget,
+      roleFn: () => pickWeighted([[2, 0.45], [1, 0.35], [3, 0.2]]),
+      size: 0.06, sparkChance: 0.12,
+    });
+    this._torusPoints(points, {
+      cx: 0, cy: 3.7, cz: 0, major: 1.75, tube: 0.065,
+      count: rimBudget,
+      roleFn: () => pickWeighted([[0, 0.55], [4, 0.25], [2, 0.2]]),
+      size: 0.056, sparkChance: 0.22, axis: 'y',
+    });
+    this._cylinderPoints(points, {
+      cx: 0, cy: 4.15, cz: 0, radius: 0.08, height: 1.1,
+      count: beamBudget,
+      roleFn: () => pickWeighted([[0, 0.55], [2, 0.25], [4, 0.2]]),
+      size: 0.055, sparkChance: 0.25,
+    });
+    this._dustPoints(points, {
+      cx: 0, cy: 5.8, cz: 0, rx: 3.4, ry: 3.1, rz: 2.5,
+      count: dustBudget,
+      roleFn: () => pickWeighted([[2, 0.4], [0, 0.3], [4, 0.2], [1, 0.1]]),
+      size: 0.045, sparkChance: 0.3,
+    });
+    this._commit(points, centerY);
   }
 
   _yearRole(nx) {
@@ -1535,17 +1512,20 @@ export class SceneSculpture {
     return roleFn(nx, ny, Math.random());
   }
 
-  _canvasShapePoints(spec, count, roleFn, depthScale = 1.55) {
+  _canvasShapePoints(spec, count, roleFn, depthScale = 1.55, edgeOnly = false) {
     const { canvas, worldW, worldH, centerY, thickness, sizeBase, sparkChance } = spec;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const width = canvas.width;
     const height = canvas.height;
     const data = ctx.getImageData(0, 0, width, height).data;
-    const step = 3;
+    const step = edgeOnly ? 2 : 3;
+    const isOpaque = (x, y) => x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3] > 64;
     const pixels = [];
     for (let y = 0; y < height; y += step) {
       for (let x = 0; x < width; x += step) {
-        if (data[(y * width + x) * 4 + 3] > 64) pixels.push(x, y);
+        if (!isOpaque(x, y)) continue;
+        if (edgeOnly && isOpaque(x - step, y) && isOpaque(x + step, y) && isOpaque(x, y - step) && isOpaque(x, y + step)) continue;
+        pixels.push(x, y);
       }
     }
     if (!pixels.length) return [];

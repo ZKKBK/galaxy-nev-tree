@@ -1,10 +1,10 @@
-import '@fontsource/great-vibes/latin-400.css';
-import '@fontsource/long-cang/400.css';
+﻿import '@fontsource/great-vibes/latin-400.css';
 import '@fontsource/cormorant-garamond/latin-500-italic.css';
 import './style.css';
 import { Experience } from './scene/Experience.js';
 import { FestivalFX } from './scene/FestivalFX.js';
 import { Controls } from './ui/Controls.js';
+import { loadCjkFont } from './ui/fonts.js';
 import { setupMobileLandscape } from './ui/MobileLandscape.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { readTreeShare, treeShareUrl } from './storage/TreeShare.js';
@@ -68,7 +68,23 @@ async function start() {
   }
   document.addEventListener('visibilitychange', () => sound.setPageHidden(document.hidden));
 
-  const fx = new FestivalFX(document.getElementById('fx-layer'));
+  // Chinese display font is needed for the Spring/delivery scenes and some settings text.
+// Keep it out of the first-screen CSS bundle; load at idle or when the user opens those controls.
+const initialScene = (() => {
+  try { return localStorage.getItem('galaxy_tree_atmosphere') || ''; } catch { return ''; }
+})();
+if (initialScene === 'spring' || initialScene === 'delivery') {
+  loadCjkFont();
+} else {
+  const idle = globalThis.requestIdleCallback || ((fn) => globalThis.setTimeout(fn, 1000));
+  idle(() => loadCjkFont(), { timeout: 1500 });
+}
+document.addEventListener('pointerdown', (event) => {
+  if (event.target?.closest?.('[data-atmosphere-id="spring"], [data-atmosphere-id="delivery"], #btn-settings, #btn-delivery-mode-text')) {
+    loadCjkFont();
+  }
+}, { capture: true, passive: true });
+const fx = new FestivalFX(document.getElementById('fx-layer'));
   fx.start();
 
   if (sharedId !== null) {

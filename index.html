@@ -35,14 +35,6 @@
     
   </header>
 
-  <button id="btn-toolbar-show" class="chrome-restore hidden" type="button" title="显示界面控件 (H)" aria-label="显示界面控件">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h16"/>
-      <circle cx="16" cy="7" r="2"/>
-      <circle cx="8" cy="17" r="2"/>
-    </svg>
-  </button>
-
   <button id="btn-fullscreen-exit" class="fullscreen-exit" type="button" title="退出全屏 (Esc)" aria-label="退出全屏">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/>
@@ -120,27 +112,27 @@
   </nav>
 
   <section class="control-deck scenes-only" aria-label="场景控制坞">
-    <div id="brand-picker" class="brand-picker">
-      <button id="btn-brand-picker" class="brand-picker-trigger" type="button" aria-expanded="false" aria-controls="brand-picker-menu" aria-label="打开车型车标菜单">
-        <span id="brand-picker-mark" class="brand-picker-mark" aria-hidden="true"></span>
-        <span id="brand-picker-name" class="brand-picker-name">选择车标</span>
-        <svg class="brand-picker-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
-      </button>
-      <div id="brand-picker-menu" class="brand-picker-menu hidden" role="group" aria-label="车型车标">
-        <div class="brand-picker-title">车型车标</div>
-        <div id="brand-picker-list" class="brand-picker-groups"></div>
-      </div>
-    </div>
     <div class="deck-block deck-atmosphere">
       <div class="deck-label" aria-hidden="true">
         <strong>场景</strong>
       </div>
       <div id="atmosphere-group" class="atmosphere-group" role="tablist" aria-label="场景"></div>
+      <div id="brand-picker" class="brand-picker">
+        <button id="btn-brand-picker" class="brand-picker-trigger" type="button" aria-expanded="false" aria-controls="brand-picker-menu" aria-label="打开车标菜单">
+          <span id="brand-picker-mark" class="brand-picker-mark" aria-hidden="true"></span>
+          <span id="brand-picker-name" class="brand-picker-name">车标</span>
+          <svg class="brand-picker-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+        </button>
+        <div id="brand-picker-menu" class="brand-picker-menu hidden" role="group" aria-label="车型车标">
+          <div class="brand-picker-title">车型车标</div>
+          <div id="brand-picker-list" class="brand-picker-groups"></div>
+        </div>
+      </div>
+      <button id="btn-settings" class="dock-settings-btn" type="button" title="打开场景控制台" aria-label="打开场景控制台" aria-expanded="false" aria-controls="settings-panel">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h16"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+        <span>设置</span>
+      </button>
     </div>
-    <button id="btn-settings" class="dock-settings-btn" type="button" title="打开场景控制台" aria-label="打开场景控制台" aria-expanded="false" aria-controls="settings-panel">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h16"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-      <span>设置</span>
-    </button>
   </section>
   <aside id="settings-panel" class="settings-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-label="场景控制台">
     <div class="settings-head">
