@@ -4598,6 +4598,219 @@ body.landscape-rotated .scenes-only .atmo-btn {
   gap: 3px;
 }
 
+/* 左侧快捷导航 + 作者卡片（作者在导航栏最底部）。 */
+.side-nav {
+  position: fixed;
+  z-index: 20;
+  left: 14px;
+  bottom: calc(var(--deck-bottom) + var(--deck-h, 86px) + 10px);
+  width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.side-nav > * {
+  pointer-events: auto;
+}
+
+.side-nav .topbar-actions {
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.side-nav .orb-btn {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.side-nav .orb-btn::after {
+  display: none;
+  content: "";
+}
+
+@media (min-width: 1100px) {
+  .side-nav .orb-btn::after {
+    display: inline;
+    font: 500 12px/1 var(--font-ui);
+    letter-spacing: 0.04em;
+  }
+  .side-nav #btn-sound::after { content: "音乐"; }
+  .side-nav #btn-toolbar-hide::after { content: "沉浸"; }
+  .side-nav #btn-full::after { content: "全屏"; }
+}
+
+body.is-fullscreen .side-nav #btn-full::after {
+  content: "退出全屏";
+}
+
+.side-nav-author {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(25, 28, 39, 0.82), rgba(9, 9, 17, 0.9));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.38);
+  text-align: center;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.author-heading {
+  margin-bottom: 5px;
+  color: rgba(255, 246, 232, 0.52);
+  font: 600 9px/1.2 var(--font-ui);
+  letter-spacing: 0.18em;
+}
+
+.author-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(var(--accent-rgb), 0.46);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+.author-name {
+  margin-top: 4px;
+  color: #fff7ec;
+  font: 600 12px/1.2 var(--font-ui);
+}
+
+.author-douyin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  margin-top: 5px;
+  padding: 0 10px;
+  border: 1px solid rgba(var(--accent-rgb), 0.46);
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent);
+  font: 600 10px/1 var(--font-ui);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.author-douyin:hover {
+  color: #fff;
+  background: rgba(var(--accent-rgb), 0.22);
+  border-color: var(--accent);
+}
+
+.author-original {
+  margin: 5px 0 0;
+  color: rgba(255, 246, 232, 0.38);
+  font: 400 8px/1.35 var(--font-ui);
+}
+
+body.settings-open .side-nav,
+body.brand-menu-open .side-nav,
+body.toolbar-hidden .side-nav,
+body.intro-pending .side-nav {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body.is-fullscreen .side-nav {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* 全屏默认隐藏画面文字和全部按钮；点击屏幕后显示菜单，文字保持隐藏。 */
+body.is-fullscreen .hero-copy,
+body.is-fullscreen .delivery-blessing {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body.is-fullscreen.fullscreen-ui-visible .control-deck,
+body.is-fullscreen.fullscreen-ui-visible .side-nav {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+body.is-fullscreen.fullscreen-ui-visible .side-nav {
+  pointer-events: none !important;
+}
+
+body.is-fullscreen.fullscreen-ui-visible .side-nav .topbar-actions,
+body.is-fullscreen.fullscreen-ui-visible .side-nav .orb-btn,
+body.is-fullscreen.fullscreen-ui-visible .side-nav-author,
+body.is-fullscreen.fullscreen-ui-visible .control-deck * {
+  pointer-events: auto !important;
+}
+
+body.is-fullscreen.settings-open .side-nav,
+body.is-fullscreen.brand-menu-open .side-nav {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body.is-fullscreen .fullscreen-exit {
+  display: none !important;
+}
+
+body.is-fullscreen.settings-open .settings-panel {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+
+@media (max-width: 1100px) {
+  .side-nav {
+    left: 8px;
+    width: 62px;
+  }
+  .side-nav .orb-btn {
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 14px;
+  }
+  .side-nav-author {
+    padding: 8px 4px;
+    border-radius: 14px;
+  }
+  .author-heading {
+    display: none;
+  }
+  .author-avatar {
+    width: 34px;
+    height: 34px;
+  }
+  .author-name {
+    margin-top: 5px;
+    font-size: 10px;
+  }
+  .author-douyin {
+    min-height: 26px;
+    margin-top: 6px;
+    padding: 0 6px;
+    font-size: 10px;
+  }
+  .author-original {
+    display: none;
+  }
+}
+
 /* 顶部工具条移到 dock 上方，宽屏显示文字名称。 */
 .utility-bar {
   position: fixed;

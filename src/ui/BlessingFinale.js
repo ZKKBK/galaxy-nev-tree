@@ -1,4 +1,4 @@
-const BURST_SECONDS = 1.70;
+﻿const BURST_SECONDS = 1.70;
 const TEXT_SECONDS = 4.0;
 const CENTER_BURST_START = 2.36;
 const GOLD = '#ffd082';
@@ -253,7 +253,7 @@ export class BlessingFinale {
     this.canvas.hidden = true;
   }
 
-  play(blessing, complete, { standalone = false, defaultText = '圣诞快乐' } = {}) {
+  play(blessing, complete, { standalone = false, defaultText = 'Merry Christmas' } = {}) {
     this.cancel();
     const ctx = this.canvas.getContext('2d');
     if (!ctx) {
@@ -261,7 +261,7 @@ export class BlessingFinale {
       return;
     }
     const sender = clean(blessing.sender, 16);
-    const fallback = clean(defaultText, 24) || '圣诞快乐';
+    const fallback = clean(defaultText, 24) || 'Merry Christmas';
     const message = clean(blessing.fireworkText, 24) || fallback;
     this.canvas.setAttribute('aria-label', [sender, message].filter(Boolean).join(' · '));
     this.canvas.hidden = false;

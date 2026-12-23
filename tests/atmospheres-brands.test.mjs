@@ -62,7 +62,7 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
     assert.ok(effects.has(effect), `missing effect ${effect}`);
   }
   assert.equal(ATMOSPHERES.christmas.centerpiece, 'tree');
-  assert.equal(ATMOSPHERES.spring.centerpiece, 'fireworks');
+  assert.equal(ATMOSPHERES.spring.centerpiece, 'none');
   assert.equal(ATMOSPHERES.delivery.fx, 'partyRibbons');
   assert.equal(ATMOSPHERES.newyear.centerpiece, 'year');
   assert.equal(ATMOSPHERES.meteor.centerpiece, 'moon');
@@ -86,7 +86,7 @@ test('eight scenes cover distinct themes, effects, greetings, subtitles and bles
   assert.equal(getAtmosphere('delivery').greeting, 'New Car Day');
   assert.equal(getAtmosphere('anniversary').greeting, 'Happy Anniversary');
   assert.equal(getAtmosphere('proposal').greeting, 'Marry Me');
-  assert.match(getAtmosphere('proposal').subtitle, /往后余生/);
+  assert.match(getAtmosphere('proposal').subtitle, /rest of our lives/i);
   assert.ok(getAtmosphere('proposal').titleFactor > 0);
 });
 

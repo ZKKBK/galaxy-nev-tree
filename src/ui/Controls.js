@@ -318,7 +318,6 @@ export class Controls {
     this.syncModeUI();
     this.syncFullscreenUI();
     this.syncSoundUI();
-    this._initAutoFullscreen();
     this.sound?.setOnChange?.(() => this.syncSoundUI());
 
     if (sharedTree) {
@@ -388,7 +387,7 @@ export class Controls {
   }
 
   _defaultFireworkText() {
-    return getAtmosphere(this.atmosphereId || 'christmas').blessing.fireworkText || '圣诞快乐';
+    return getAtmosphere(this.atmosphereId || 'christmas').blessing.fireworkText || 'Merry Christmas';
   }
 
   _greetingKey(atmosphereId = this.atmosphereId) {
@@ -625,7 +624,7 @@ export class Controls {
   }
 
   _getBlessingChars(blessing = this.blessing) {
-    const fallbackFirework = this._defaultFireworkText?.() || '圣诞快乐';
+    const fallbackFirework = this._defaultFireworkText?.() || 'Merry Christmas';
     const text = [blessing?.to, ...(blessing?.lines || []), blessing?.sender, blessing?.fireworkText || fallbackFirework]
       .join('')
       .replace(/\s+/g, '');
@@ -810,7 +809,7 @@ export class Controls {
         this.finale.play(this.blessing, () => {
           if (this.experience.mode === 'TREE') this.experience.startPhotoFireworks();
           this._setOpeningPlaying(false);
-        }, { defaultText: this._defaultFireworkText?.() || '圣诞快乐' });
+        }, { defaultText: this._defaultFireworkText?.() || 'Merry Christmas' });
       }, 3000);
     }, lastCharacterAt);
   }
@@ -1065,6 +1064,7 @@ export class Controls {
   openBrandPicker() {
     this.setSettingsOpen(false);
     this._syncDeckHeight?.();
+    document.body.classList.add('brand-menu-open');
     this.brandPickerMenu?.classList.remove('hidden');
     this.brandPickerTrigger?.setAttribute('aria-expanded', 'true');
     this.brandPickerButtons.get(this.brandId)?.focus();
@@ -1073,6 +1073,7 @@ export class Controls {
   closeBrandPicker() {
     const restoreFocus = this.brandPickerMenu?.contains(document.activeElement);
     if (restoreFocus) this.brandPickerTrigger?.focus({ preventScroll: true });
+    document.body.classList.remove('brand-menu-open');
     this.brandPickerMenu?.classList.add('hidden');
     this.brandPickerTrigger?.setAttribute('aria-expanded', 'false');
   }
@@ -1697,7 +1698,7 @@ export class Controls {
     this.plainFireworksActive = true;
     this.finale.play(this.blessing, complete, {
       standalone: true,
-      defaultText: this._defaultFireworkText?.() || '圣诞快乐',
+      defaultText: this._defaultFireworkText?.() || 'Merry Christmas',
     });
   }
 
@@ -1977,7 +1978,7 @@ export class Controls {
   }
 
   setSettingsOpen(open) {
-    const next = Boolean(open) && !document.body.classList.contains('is-fullscreen');
+    const next = Boolean(open);
     const returnFocus = !next && this.settingsPanel?.contains(document.activeElement);
     if (next) {
       this.closeBrandPicker();
@@ -1999,12 +2000,9 @@ export class Controls {
   }
 
   _revealFullscreenExit() {
-    if (!document.body.classList.contains('is-fullscreen')) return;
-    document.body.classList.add('fullscreen-ui-visible');
+    if (!document.body.classList.contains('is-fullscreen') || this.toolbarHidden) return;
     window.clearTimeout(this._fullscreenUiTimer);
-    this._fullscreenUiTimer = window.setTimeout(() => {
-      document.body.classList.remove('fullscreen-ui-visible');
-    }, 4200);
+    document.body.classList.add('fullscreen-ui-visible');
   }
 
   syncFullscreenUI() {
@@ -2060,35 +2058,6 @@ export class Controls {
     if (track?.name) this._showToast(`正在播放：${track.name}`);
   }
 
-  _initAutoFullscreen() {
-    if (this.shared || !isFullscreenSupported() || getFullscreenElement()) return;
-    enterFullscreen().then((entered) => {
-      if (entered) return;
-      let armed = true;
-      const cleanup = () => {
-        armed = false;
-        document.removeEventListener('click', onClick);
-      };
-      const onClick = (event) => {
-        if (!armed || getFullscreenElement()) {
-          cleanup();
-          return;
-        }
-        const target = event.target;
-        if (target?.closest?.('#btn-full, #btn-fullscreen-exit')) {
-          cleanup();
-          return;
-        }
-        // 首次点击若是在打开或操作弹层，先不抢这次手势，留给用户完成操作。
-        if (target?.closest?.('#btn-brand-picker, #brand-picker-menu, #btn-settings, .settings-panel')) return;
-        enterFullscreen().then((ok) => {
-          if (ok) cleanup();
-        });
-      };
-      document.addEventListener('click', onClick);
-    });
-  }
-
   _toggleFullscreen() {
     if (getFullscreenElement()) {
       exitFullscreen().then(() => this.syncFullscreenUI());
@@ -2111,7 +2080,7 @@ export class Controls {
       this.closeBrandPicker();
     }
     const active = document.activeElement;
-    const targets = [...document.querySelectorAll('.topbar, .control-deck, .utility-bar')];
+    const targets = [...document.querySelectorAll('.topbar, .control-deck, .side-nav')];
     const moveFocus = next
       ? targets.some((node) => node.contains(active))
       : active === this.btnToolbarShow;
@@ -2120,6 +2089,12 @@ export class Controls {
     document.body.classList.toggle('text-hidden', next);
     this.textHidden = next;
     for (const node of targets) node.inert = next;
+    if (next) {
+      window.clearTimeout(this._fullscreenUiTimer);
+      document.body.classList.remove('fullscreen-ui-visible');
+    } else if (document.body.classList.contains('is-fullscreen')) {
+      this._revealFullscreenExit();
+    }
     this.btnToolbarShow?.classList.toggle('hidden', !next);
     if (moveFocus) (next ? this.btnToolbarShow : this.btnToolbarHide)?.focus?.({ preventScroll: true });
   }

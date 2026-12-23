@@ -1257,11 +1257,13 @@ export class FestivalFX {
     const color = Math.floor(Math.random() * this.rgbColors.length);
     // 优先在画面两侧的开阔夜空绽放，避免全部被居中的星河树挡住。
     const side = Math.random();
-    const targetX = side < 0.38
-      ? rand(0.12, 0.3)
-      : side < 0.76
-        ? rand(0.7, 0.88)
-        : rand(0.36, 0.64);
+    const targetX = this.atmosphereId === 'spring'
+      ? (side < 0.5 ? rand(0.12, 0.3) : rand(0.7, 0.88))
+      : side < 0.38
+        ? rand(0.12, 0.3)
+        : side < 0.76
+          ? rand(0.7, 0.88)
+          : rand(0.36, 0.64);
     const x0 = clamp((targetX + rand(-0.07, 0.07)) * W, 0.06 * W, 0.94 * W);
     const x1 = clamp(targetX * W + rand(-0.035, 0.035) * W, 0.04 * W, 0.96 * W);
     const y0 = H * rand(0.7, 0.82);
