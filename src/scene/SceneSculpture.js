@@ -887,8 +887,8 @@ export class SceneSculpture {
     if (centerpiece === 'year') {
       this.yearShowRunning = true;
       this.yearShowElapsed = 0;
-      this.yearShowLabel = '10';
-      this._buildCanvasShape(drawYearCanvas('10'), count, (nx) => this._yearRole(nx));
+      this.yearShowLabel = '5';
+      this._buildCanvasShape(drawYearCanvas('5'), count, (nx) => this._yearRole(nx));
     }
     else if (centerpiece === 'moon') this._buildCanvasShape(drawMoonCanvas(), count, (nx, ny) => this._moonRole(nx, ny));
     else if (centerpiece === 'cake') this._buildCanvasShape(drawCakeCanvas(), count, (nx, ny) => this._cakeRole(nx, ny));
@@ -1167,11 +1167,11 @@ export class SceneSculpture {
 
     if (this.yearShowRunning) {
       this.yearShowElapsed += Math.max(0, dt);
-      const cycle = 18.5;
+      const cycle = 13.5;
       if (this.yearShowElapsed >= cycle) this.yearShowElapsed %= cycle;
       const label =
-        this.yearShowElapsed < 10
-          ? String(10 - Math.floor(this.yearShowElapsed))
+        this.yearShowElapsed < 5
+          ? String(5 - Math.floor(this.yearShowElapsed))
           : String(getNewYearTarget(new Date()).year);
       if (label !== this.yearShowLabel) {
         this.yearShowLabel = label;

@@ -129,6 +129,9 @@ async function start() {
       controls?.syncPhotoFireworksUI(playing, failed);
       syncPlayback();
     },
+    onSceneReveal: (atmosphereId) => {
+      if (atmosphereId === 'delivery') fx.triggerBurst?.(4);
+    },
     playFireworksWithoutPhotos: (complete) => controls.playFireworksWithoutPhotos(complete),
   });
 

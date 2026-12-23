@@ -318,6 +318,7 @@ export class Controls {
     this.syncModeUI();
     this.syncFullscreenUI();
     this.syncSoundUI();
+    this._initAutoFullscreen();
     this.sound?.setOnChange?.(() => this.syncSoundUI());
 
     if (sharedTree) {
@@ -2059,6 +2060,35 @@ export class Controls {
     if (track?.name) this._showToast(`正在播放：${track.name}`);
   }
 
+  _initAutoFullscreen() {
+    if (this.shared || !isFullscreenSupported() || getFullscreenElement()) return;
+    enterFullscreen().then((entered) => {
+      if (entered) return;
+      let armed = true;
+      const cleanup = () => {
+        armed = false;
+        document.removeEventListener('click', onClick);
+      };
+      const onClick = (event) => {
+        if (!armed || getFullscreenElement()) {
+          cleanup();
+          return;
+        }
+        const target = event.target;
+        if (target?.closest?.('#btn-full, #btn-fullscreen-exit')) {
+          cleanup();
+          return;
+        }
+        // 首次点击若是在打开或操作弹层，先不抢这次手势，留给用户完成操作。
+        if (target?.closest?.('#btn-brand-picker, #brand-picker-menu, #btn-settings, .settings-panel')) return;
+        enterFullscreen().then((ok) => {
+          if (ok) cleanup();
+        });
+      };
+      document.addEventListener('click', onClick);
+    });
+  }
+
   _toggleFullscreen() {
     if (getFullscreenElement()) {
       exitFullscreen().then(() => this.syncFullscreenUI());
@@ -2189,7 +2219,6 @@ export class Controls {
     } else if (k === 'f') {
       this._toggleFullscreen();
     } else if (k === 'h') {
-      if (document.body.classList.contains('is-fullscreen')) return;
       this.setToolbarHidden(!this.toolbarHidden);
     } else if (k === 'm') {
       this.sound?.toggle();

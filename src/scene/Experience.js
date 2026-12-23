@@ -97,6 +97,7 @@ export class Experience {
     this.onFocusChange = options.onFocusChange || (() => {});
     this.onReticleUpdate = options.onReticleUpdate || (() => {});
     this.onPhotoFireworksChange = options.onPhotoFireworksChange || (() => {});
+    this.onSceneReveal = options.onSceneReveal || (() => {});
     this.playFireworksWithoutPhotos = options.playFireworksWithoutPhotos || (complete => complete());
     this.onFireworkSound = options.onFireworkSound || (() => {});
 
@@ -156,6 +157,7 @@ export class Experience {
     this.autoRotate = true;
 
     this.introDuration = 3.6;
+    this._deliveryRevealNotified = false;
     this.introElapsed = 0;
     this.introProgress = 0;
     this.introStarBurstDone = false;
@@ -407,6 +409,7 @@ export class Experience {
     const atmosphere = ATMOSPHERES[atmosphereId];
     if (!atmosphere) return;
     this.atmosphereId = atmosphere.id;
+    this._deliveryRevealNotified = false;
     this.setTheme(atmosphere.themeId, { rebuildSculpture: false });
     this.shootingStarsEnabled = atmosphere.shootingStars !== false;
     if (this.shootingStars) {
@@ -1246,6 +1249,16 @@ export class Experience {
         camera: this.camera,
         pixelScale,
       });
+      if (
+        !this._deliveryRevealNotified &&
+        this.atmosphereId === 'delivery' &&
+        this.deliveryCenterMode === 'logo' &&
+        this.sceneSculpture?.active &&
+        this.sceneSculpture.appearance > 0.35
+      ) {
+        this._deliveryRevealNotified = true;
+        this.onSceneReveal(this.atmosphereId);
+      }
       this.sparkBurst.update(dt, pixelScale);
       if (this.shootingStarsEnabled) {
         const starDt = this.atmosphereId === 'meteor' ? dt * 0.55 : dt;

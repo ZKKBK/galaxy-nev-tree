@@ -4644,11 +4644,28 @@ body.landscape-rotated .scenes-only .atmo-btn {
 }
 
 body.intro-pending .utility-bar,
-body.is-fullscreen .utility-bar,
 body.toolbar-hidden .utility-bar {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+/* 全屏时保留工具条：可退出全屏或进入沉浸模式。 */
+body.is-fullscreen .utility-bar .topbar-actions,
+body.is-fullscreen .utility-bar .orb-btn {
+  pointer-events: auto !important;
+}
+
+body.is-fullscreen .utility-bar #btn-full::after {
+  content: "退出全屏";
+}
+
+/* 全屏 + 沉浸时仍能从右上角恢复界面。 */
+body.is-fullscreen.toolbar-hidden .chrome-restore {
+  display: inline-flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 
 .hint:not(.is-toast) {

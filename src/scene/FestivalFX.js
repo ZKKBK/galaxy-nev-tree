@@ -1115,13 +1115,13 @@ export class FestivalFX {
     const delivery = this.atmosphereId === 'delivery';
     const maxRockets = delivery ? (mobile ? 5 : 9) : (mobile ? 3 : 6);
 
-    // 新年场景：10 秒倒计时 → 2.5 秒年份 → 6 秒烟花秀，循环播放。
+    // 新年场景：5 秒倒计时 → 2.5 秒年份 → 6 秒烟花秀，循环播放。
     let autoFireworks = true;
     if (this.atmosphereId === 'newyear') {
       this.newyearShowTime += dt;
-      const cycle = 18.5;
+      const cycle = 13.5;
       if (this.newyearShowTime >= cycle) this.newyearShowTime %= cycle;
-      const show = this.newyearShowTime >= 12.5;
+      const show = this.newyearShowTime >= 7.5;
       if (!show && this.newyearWasFireworks) {
         this.rockets = [];
         this.flares = [];
@@ -1245,6 +1245,12 @@ export class FestivalFX {
       }
     }
     ctx.restore();
+  }
+
+  triggerBurst(count = 4) {
+    if (!this.ctx || this.width <= 10 || this.height <= 10) return;
+    for (let i = 0; i < count; i++) this._spawnRocket(this.width, this.height, i * 0.06);
+    this.fireworkSpawn = Math.min(this.fireworkSpawn, 0.1);
   }
 
   _spawnRocket(W, H, delay = 0) {
