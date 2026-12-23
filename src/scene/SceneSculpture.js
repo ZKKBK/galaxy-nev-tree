@@ -854,7 +854,8 @@ export class SceneSculpture {
     this.yearShowRunning = false;
     this.yearShowElapsed = 0;
     this.yearShowLabel = '';
-    this._sceneCount = 5800;
+    this._sceneCount = 7600;
+    this._yearGiftPoints = null;
   }
 
   setCapture(active) {
@@ -882,6 +883,7 @@ export class SceneSculpture {
     }
     this.active = true;
     this.yearShowRunning = false;
+    this._yearGiftPoints = null;
     this.sceneId = atmosphere.id;
     this._palette = theme?.palette || null;
     this.appearance = 0;
@@ -889,23 +891,24 @@ export class SceneSculpture {
     this.gatherElapsed = 0;
     this.uniforms.u_gather.value = 0;
     this.group.visible = false;
-    const count = mobile ? 3300 : 5800;
+    const count = mobile ? 4200 : 7600;
     this._sceneCount = count;
     if (centerpiece === 'year') {
       this.yearShowRunning = true;
       this.yearShowElapsed = 0;
       this.yearShowLabel = '5';
-      this._buildCanvasShape(drawYearCanvas('5'), count, (nx) => this._yearRole(nx));
+      this._yearGiftPoints = this._buildGiftBoxPoints(Math.floor(count * 0.56));
+      this._buildYearScene('5', count);
     }
-    else if (centerpiece === 'moon') this._buildCanvasShape(drawMoonCanvas(), count, (nx, ny) => this._moonRole(nx, ny));
-    else if (centerpiece === 'cake') this._buildCanvasShape(drawCakeCanvas(), count, (nx, ny) => this._cakeRole(nx, ny));
+    else if (centerpiece === 'moon') this._buildMoon3D(count);
+    else if (centerpiece === 'cake') this._buildCake3D(count);
     else if (centerpiece === 'car') this._buildCanvasShape(drawCarCanvas(), count, (nx, ny) => this._carRole(nx, ny));
     else if (centerpiece === 'heart') this._buildCanvasShape(drawHeartCanvas(), count, (nx, ny) => this._heartRole(nx, ny));
-    else if (centerpiece === 'ring') this._buildCanvasShape(drawRingCanvas(), count, (nx, ny) => this._heartRole(nx, ny));
-    else if (centerpiece === 'heartBalloons') this._buildCanvasShape(drawHeartBalloonsCanvas(), count, (nx, ny) => this._heartRole(nx, ny));
+    else if (centerpiece === 'ring') this._buildRing3D(count);
+    else if (centerpiece === 'heartBalloons') this._buildHeartBalloons3D(count);
     else if (centerpiece === 'infinity') this._buildCanvasShape(drawInfinityCanvas(), count, (nx, ny) => this._infinityRole(nx, ny));
     else if (centerpiece === 'fu') this._buildCanvasShape(drawFuCanvas(), count, (nx, ny) => this._fuRole(nx, ny));
-    else if (centerpiece === 'logo') this._buildCanvasShape(drawLogoCanvas(brandId || 'none', logoMode), count, (nx, ny) => this._logoRole(nx, ny));
+    else if (centerpiece === 'logo') this._buildDelivery3D(count, brandId || 'none', logoMode);
     else if (centerpiece === 'solarTerm') this._buildCanvasShape(drawSeasonMotifCanvas(atmosphere.season), count, (nx, ny) => this._solarRole(nx, ny));
     else if (centerpiece === 'festivalSeal') this._buildCanvasShape(drawFestivalSealCanvas(atmosphere.festivalName || atmosphere.name, atmosphere.festivalMark), count, (nx, ny) => this._solarRole(nx, ny));
     else if (centerpiece === 'fullMoon') this._buildCanvasShape(drawFullMoonCanvas(), count, (nx, ny) => this._solarRole(nx, ny));
@@ -914,6 +917,365 @@ export class SceneSculpture {
       this.active = false;
       this.group.visible = false;
     }
+  }
+
+  _buildMoon3D(count) {
+    const points = [];
+    const centerY = 5.85;
+    const outerRadius = 2.4;
+    const cut = { x: 1.15, y: centerY + 0.35, z: 0.6, radius: 2.1 };
+    this._spherePoints(points, {
+      cx: 0,
+      cy: centerY,
+      cz: 0,
+      radius: outerRadius,
+      count: Math.floor(count * 0.48),
+      filter: (nx, ny, nz) => Math.hypot(nx * outerRadius - cut.x, centerY + ny * outerRadius - cut.y, nz * outerRadius - cut.z) > cut.radius,
+      roleFn: () => pickWeighted([[1, 0.5], [2, 0.35], [0, 0.15]]),
+      size: 0.07,
+      sparkChance: 0.1,
+    });
+    this._spherePoints(points, {
+      cx: cut.x,
+      cy: cut.y,
+      cz: cut.z,
+      radius: cut.radius,
+      count: Math.floor(count * 0.24),
+      filter: (nx, ny, nz) => Math.hypot(cut.x + nx * cut.radius, cut.y + ny * cut.radius - centerY, cut.z + nz * cut.radius) < outerRadius,
+      roleFn: () => pickWeighted([[0, 0.45], [2, 0.35], [1, 0.2]]),
+      size: 0.068,
+      sparkChance: 0.12,
+    });
+    this._starPoints(points, {
+      cx: 1.95,
+      cy: centerY + 1.5,
+      cz: 0.55,
+      radius: 0.82,
+      thickness: 0.2,
+      count: Math.floor(count * 0.12),
+      roleFn: () => pickWeighted([[2, 0.55], [4, 0.45]]),
+      size: 0.065,
+      sparkChance: 0.3,
+    });
+    this._torusPoints(points, {
+      cx: 0,
+      cy: centerY,
+      cz: 0,
+      major: 3.05,
+      tube: 0.035,
+      count: Math.floor(count * 0.05),
+      roleFn: () => pickWeighted([[2, 0.55], [1, 0.45]]),
+      size: 0.048,
+      sparkChance: 0.25,
+      axis: 'y',
+    });
+    this._dustPoints(points, {
+      cx: 0,
+      cy: centerY,
+      cz: 0,
+      rx: 3.4,
+      ry: 2.7,
+      rz: 2.4,
+      count: Math.floor(count * 0.11),
+      roleFn: () => pickWeighted([[2, 0.5], [1, 0.3], [4, 0.2]]),
+      size: 0.045,
+      sparkChance: 0.22,
+    });
+    this._commit(points, centerY);
+  }
+
+  _buildCake3D(count) {
+    const points = [];
+    const centerY = 5.85;
+    this._cylinderPoints(points, {
+      cx: 0, cy: 3.15, cz: 0, radius: 3.0, height: 0.16,
+      count: Math.floor(count * 0.06),
+      roleFn: () => pickWeighted([[0, 0.65], [2, 0.35]]),
+      size: 0.064, sparkChance: 0.12,
+    });
+    this._cylinderPoints(points, {
+      cx: 0, cy: 4.03, cz: 0, radius: 2.35, height: 1.6,
+      count: Math.floor(count * 0.29),
+      roleFn: () => pickWeighted([[1, 0.65], [4, 0.2], [2, 0.15]]),
+      size: 0.07, sparkChance: 0.1,
+    });
+    this._cylinderPoints(points, {
+      cx: 0, cy: 5.5, cz: 0, radius: 1.6, height: 1.35,
+      count: Math.floor(count * 0.21),
+      roleFn: () => pickWeighted([[2, 0.62], [0, 0.25], [4, 0.13]]),
+      size: 0.07, sparkChance: 0.11,
+    });
+    this._torusPoints(points, {
+      cx: 0, cy: 4.86, cz: 0, major: 2.37, tube: 0.19,
+      count: Math.floor(count * 0.1),
+      roleFn: () => pickWeighted([[2, 0.55], [4, 0.45]]),
+      size: 0.066, sparkChance: 0.18, axis: 'y',
+    });
+    this._torusPoints(points, {
+      cx: 0, cy: 6.2, cz: 0, major: 1.62, tube: 0.15,
+      count: Math.floor(count * 0.08),
+      roleFn: () => pickWeighted([[2, 0.55], [4, 0.45]]),
+      size: 0.064, sparkChance: 0.18, axis: 'y',
+    });
+    for (const x of [-0.82, 0, 0.82]) {
+      this._cylinderPoints(points, {
+        cx: x, cy: 6.46, cz: 0, radius: 0.06, height: 0.55,
+        count: Math.floor(count * 0.02),
+        roleFn: () => pickWeighted([[0, 0.7], [2, 0.3]]),
+        size: 0.055, sparkChance: 0.08,
+      });
+      this._spherePoints(points, {
+        cx: x, cy: 6.87, cz: 0, radius: 0.14,
+        count: Math.floor(count * 0.016),
+        roleFn: () => pickWeighted([[0, 0.45], [2, 0.35], [4, 0.2]]),
+        size: 0.06, sparkChance: 0.3,
+      });
+    }
+    for (const [x, y, z] of [[-1.1, 6.28, 0.35], [0, 6.34, -0.3], [1.1, 6.28, 0.25]]) {
+      this._spherePoints(points, {
+        cx: x, cy: y, cz: z, radius: 0.23,
+        count: Math.floor(count * 0.02),
+        roleFn: () => pickWeighted([[4, 0.6], [2, 0.4]]),
+        size: 0.062, sparkChance: 0.18,
+      });
+    }
+    this._dustPoints(points, {
+      cx: 0, cy: 5.0, cz: 0, rx: 3.4, ry: 2.4, rz: 2.7,
+      count: Math.floor(count * 0.09),
+      roleFn: () => pickWeighted([[2, 0.5], [4, 0.35], [0, 0.15]]),
+      size: 0.045, sparkChance: 0.28,
+    });
+    this._commit(points, centerY);
+  }
+
+  _buildHeartBalloons3D(count) {
+    const points = [];
+    const centerY = 5.85;
+    const hearts = [
+      { x: -1.65, y: 6.45, z: -0.5, s: 1.12, role: 0, accent: 1 },
+      { x: 1.6, y: 6.95, z: 0.35, s: 1.22, role: 1, accent: 4 },
+      { x: 0, y: 5.35, z: 1.0, s: 1.32, role: 4, accent: 0 },
+      { x: -0.35, y: 7.7, z: 0.55, s: 0.72, role: 2, accent: 4 },
+    ];
+    const heartBudget = Math.floor(count * 0.68);
+    const shares = [0.25, 0.28, 0.29, 0.18];
+    hearts.forEach((heart, index) => {
+      const share = Math.floor(heartBudget * shares[index]);
+      const roleFn = () => pickWeighted([[heart.role, 0.68], [heart.accent, 0.32]]);
+      const lobeCount = Math.floor(share * 0.64);
+      this._spherePoints(points, {
+        cx: heart.x - 0.43 * heart.s, cy: heart.y + 0.38 * heart.s, cz: heart.z,
+        radius: 0.62 * heart.s, count: Math.floor(lobeCount / 2),
+        roleFn, size: 0.07, sparkChance: 0.12,
+      });
+      this._spherePoints(points, {
+        cx: heart.x + 0.43 * heart.s, cy: heart.y + 0.38 * heart.s, cz: heart.z,
+        radius: 0.62 * heart.s, count: Math.floor(lobeCount / 2),
+        roleFn, size: 0.07, sparkChance: 0.12,
+      });
+      this._conePoints(points, {
+        cx: heart.x, cz: heart.z, baseY: heart.y + 0.16 * heart.s, apexY: heart.y - 1.12 * heart.s,
+        radius: 0.95 * heart.s, count: share - lobeCount,
+        roleFn, size: 0.07, sparkChance: 0.1,
+      });
+      const stringCount = Math.floor((count * 0.14) / hearts.length * (0.7 + heart.s * 0.35));
+      this._linePoints(points, {
+        x0: heart.x, y0: heart.y - 1.12 * heart.s, z0: heart.z,
+        x1: heart.x + 0.18 * (index % 2 ? 1 : -1), y1: Math.max(2.15, heart.y - 1.12 * heart.s - 1.7), z1: heart.z + 0.12,
+        count: stringCount, role: 2, size: 0.035, sparkChance: 0.03, wobble: 0.08,
+      });
+    });
+    this._dustPoints(points, {
+      cx: 0, cy: 6.4, cz: 0, rx: 3.4, ry: 2.8, rz: 2.2,
+      count: Math.floor(count * 0.18),
+      roleFn: () => pickWeighted([[2, 0.55], [4, 0.3], [0, 0.15]]),
+      size: 0.045, sparkChance: 0.25,
+    });
+    this._commit(points, centerY);
+  }
+
+  _buildRing3D(count) {
+    const points = [];
+    const centerY = 5.8;
+    const bandY = centerY + 1.6;
+    this._torusPoints(points, {
+      cx: 0, cy: centerY, cz: 0, major: 1.65, tube: 0.17,
+      count: Math.floor(count * 0.52),
+      roleFn: () => pickWeighted([[0, 0.65], [4, 0.35]]),
+      size: 0.068, sparkChance: 0.16, axis: 'z',
+    });
+    this._conePoints(points, {
+      cx: 0, cz: 0, baseY: bandY, apexY: bandY + 0.65, radius: 0.46,
+      count: Math.floor(count * 0.12),
+      roleFn: () => pickWeighted([[2, 0.65], [4, 0.35]]),
+      size: 0.062, sparkChance: 0.28,
+    });
+    this._conePoints(points, {
+      cx: 0, cz: 0, baseY: bandY, apexY: bandY - 0.65, radius: 0.46,
+      count: Math.floor(count * 0.12),
+      roleFn: () => pickWeighted([[2, 0.65], [4, 0.35]]),
+      size: 0.062, sparkChance: 0.28,
+    });
+    this._torusPoints(points, {
+      cx: 0, cy: bandY, cz: 0, major: 0.62, tube: 0.035,
+      count: Math.floor(count * 0.05),
+      roleFn: () => pickWeighted([[2, 0.6], [4, 0.4]]),
+      size: 0.048, sparkChance: 0.3, axis: 'y',
+    });
+    this._dustPoints(points, {
+      cx: 0, cy: 6.3, cz: 0, rx: 3.0, ry: 2.7, rz: 2.4,
+      count: Math.floor(count * 0.19),
+      roleFn: () => pickWeighted([[2, 0.55], [4, 0.3], [0, 0.15]]),
+      size: 0.045, sparkChance: 0.26,
+    });
+    this._commit(points, centerY);
+  }
+
+  _buildGiftBoxPoints(count) {
+    const points = [];
+    this._boxPoints(points, {
+      cx: 0, cy: 4.0, cz: 0, w: 3.0, h: 1.7, d: 1.6,
+      count: Math.floor(count * 0.55),
+      roleFn: () => pickWeighted([[1, 0.55], [4, 0.25], [0, 0.2]]),
+      size: 0.072, sparkChance: 0.12,
+    });
+    this._boxPoints(points, {
+      cx: 0, cy: 4.0, cz: 0, w: 0.28, h: 1.76, d: 1.66,
+      count: Math.floor(count * 0.12),
+      roleFn: () => pickWeighted([[0, 0.55], [4, 0.45]]),
+      size: 0.064, sparkChance: 0.16,
+    });
+    this._boxPoints(points, {
+      cx: 0, cy: 4.0, cz: 0, w: 3.06, h: 0.28, d: 1.66,
+      count: Math.floor(count * 0.12),
+      roleFn: () => pickWeighted([[0, 0.55], [4, 0.45]]),
+      size: 0.064, sparkChance: 0.16,
+    });
+    this._torusPoints(points, {
+      cx: -0.3, cy: 4.95, cz: 0, major: 0.38, tube: 0.07,
+      count: Math.floor(count * 0.04),
+      roleFn: () => pickWeighted([[4, 0.65], [0, 0.35]]),
+      size: 0.058, sparkChance: 0.18, axis: 'z',
+    });
+    this._torusPoints(points, {
+      cx: 0.3, cy: 4.95, cz: 0, major: 0.38, tube: 0.07,
+      count: Math.floor(count * 0.04),
+      roleFn: () => pickWeighted([[4, 0.65], [0, 0.35]]),
+      size: 0.058, sparkChance: 0.18, axis: 'z',
+    });
+    this._spherePoints(points, {
+      cx: 0, cy: 4.95, cz: 0, radius: 0.12,
+      count: Math.floor(count * 0.02),
+      roleFn: () => pickWeighted([[2, 0.5], [4, 0.5]]),
+      size: 0.06, sparkChance: 0.2,
+    });
+    this._dustPoints(points, {
+      cx: 0, cy: 4.45, cz: 0, rx: 2.2, ry: 1.9, rz: 1.8,
+      count: Math.floor(count * 0.11),
+      roleFn: () => pickWeighted([[0, 0.45], [4, 0.35], [2, 0.2]]),
+      size: 0.045, sparkChance: 0.28,
+    });
+    return points;
+  }
+
+  _buildYearScene(label, count) {
+    const giftPoints = this._yearGiftPoints || [];
+    const digitsCount = Math.max(1200, count - giftPoints.length);
+    const spec = drawYearCanvas(label);
+    const digitSpec = {
+      ...spec,
+      worldW: 5.6,
+      worldH: 2.55,
+      centerY: 6.85,
+      thickness: 0.6,
+      sizeBase: 0.064,
+      sparkChance: 0.12,
+    };
+    const digits = this._canvasShapePoints(digitSpec, digitsCount, (nx) => this._yearRole(nx), 2.2);
+    this._commit(giftPoints.concat(digits), 5.85);
+  }
+
+  _buildDelivery3D(count, brandId, logoMode) {
+    const points = [];
+    const centerY = 5.85;
+    const carBudget = Math.floor(count * 0.66);
+    const logoBudget = count - carBudget;
+    const bodyCount = Math.floor(carBudget * 0.46);
+    const cabinCount = Math.floor(carBudget * 0.15);
+    const wheelCount = Math.floor(carBudget * 0.19);
+    const hubCount = Math.floor(carBudget * 0.04);
+    const lightCount = Math.floor(carBudget * 0.02);
+    const windowCount = Math.floor(carBudget * 0.08);
+    const dustCount = Math.max(0, carBudget - bodyCount - cabinCount - wheelCount - hubCount - lightCount - windowCount);
+    this._boxPoints(points, {
+      cx: 0, cy: 4.05, cz: 0, w: 3.5, h: 0.78, d: 1.7,
+      count: bodyCount,
+      roleFn: () => pickWeighted([[1, 0.75], [2, 0.2], [0, 0.05]]),
+      size: 0.073, sparkChance: 0.12,
+    });
+    this._boxPoints(points, {
+      cx: 0, cy: 4.72, cz: 0, w: 1.8, h: 0.6, d: 1.36,
+      count: cabinCount,
+      roleFn: () => pickWeighted([[2, 0.65], [1, 0.25], [4, 0.1]]),
+      size: 0.068, sparkChance: 0.14,
+    });
+    for (const side of [-1, 1]) {
+      for (const x of [-0.42, 0.42]) {
+        this._boxPoints(points, {
+          cx: x, cy: 4.83, cz: side * 0.7, w: 0.5, h: 0.3, d: 0.03,
+          count: Math.floor(windowCount / 4),
+          roleFn: () => pickWeighted([[3, 0.8], [1, 0.2]]),
+          size: 0.052, sparkChance: 0.08,
+        });
+      }
+    }
+    for (const x of [-1.22, 1.22]) {
+      for (const z of [-0.94, 0.94]) {
+        this._torusPoints(points, {
+          cx: x, cy: 3.68, cz: z, major: 0.48, tube: 0.14,
+          count: Math.floor(wheelCount / 4),
+          roleFn: () => pickWeighted([[2, 0.55], [3, 0.3], [0, 0.15]]),
+          size: 0.064, sparkChance: 0.12, axis: 'z',
+        });
+        this._spherePoints(points, {
+          cx: x, cy: 3.68, cz: z, radius: 0.19,
+          count: Math.floor(hubCount / 4),
+          roleFn: () => pickWeighted([[2, 0.5], [0, 0.5]]),
+          size: 0.055, sparkChance: 0.2,
+        });
+      }
+    }
+    for (const x of [-1.63, 1.63]) {
+      for (const z of [-0.72, 0.72]) {
+        this._spherePoints(points, {
+          cx: x, cy: 4.16, cz: z, radius: 0.13,
+          count: Math.floor(lightCount / 4),
+          roleFn: () => pickWeighted([[4, 0.65], [0, 0.35]]),
+          size: 0.055, sparkChance: 0.35,
+        });
+      }
+    }
+    this._dustPoints(points, {
+      cx: 0, cy: 4.6, cz: 0, rx: 2.7, ry: 1.8, rz: 1.8,
+      count: dustCount,
+      roleFn: () => pickWeighted([[4, 0.45], [2, 0.35], [0, 0.2]]),
+      size: 0.045, sparkChance: 0.3,
+    });
+    const spec = drawLogoCanvas(brandId, logoMode);
+    const wordmark = logoMode === 'wordmark';
+    const logoW = wordmark ? 3.2 : 2.2;
+    const logoH = logoW * (spec.canvas.height / spec.canvas.width);
+    const logoSpec = {
+      ...spec,
+      worldW: logoW,
+      worldH: logoH,
+      centerY: wordmark ? 5.95 : 6.15,
+      thickness: wordmark ? 0.62 : 0.78,
+      sizeBase: 0.062,
+      sparkChance: 0.12,
+    };
+    const logos = this._canvasShapePoints(logoSpec, logoBudget, (nx, ny) => this._logoRole(nx, ny), 2.4);
+    this._commit(points.concat(logos), centerY);
   }
 
   _yearRole(nx) {
@@ -1024,11 +1386,156 @@ export class SceneSculpture {
     this.uniforms.u_densityNormalizer.value = n < 3500 ? 1.24 : 1.08;
   }
 
+  _addPoint(points, x, y, z, role, { size = 0.07, sparkChance = 0.1 } = {}) {
+    const isSpark = Math.random() < sparkChance;
+    points.push({
+      x,
+      y,
+      z,
+      role,
+      gain: 0.55 + Math.random() * 0.48 + (isSpark ? 0.18 : 0),
+      size: size * (0.65 + Math.random() * 1.05) + (isSpark ? size * 0.9 : 0),
+      phase: Math.random() * TAU,
+      spark: isSpark,
+    });
+  }
+
+  _spherePoints(points, { cx = 0, cy = 0, cz = 0, radius = 1, count = 100, roleFn = () => 0, size = 0.07, sparkChance = 0.1, filter = null } = {}) {
+    let added = 0;
+    let attempts = 0;
+    const maxAttempts = Math.max(count * 6, count + 200);
+    while (added < count && attempts < maxAttempts) {
+      attempts++;
+      const ny = 1 - Math.random() * 2;
+      const theta = Math.random() * TAU;
+      const ring = Math.sqrt(Math.max(0, 1 - ny * ny));
+      const nx = Math.cos(theta) * ring;
+      const nz = Math.sin(theta) * ring;
+      if (filter && !filter(nx, ny, nz)) continue;
+      this._addPoint(points, cx + nx * radius, cy + ny * radius, cz + nz * radius, roleFn(nx, ny, nz), { size, sparkChance });
+      added++;
+    }
+  }
+
+  _cylinderPoints(points, { cx = 0, cy = 0, cz = 0, radius = 1, height = 1, count = 100, roleFn = () => 0, size = 0.07, sparkChance = 0.1, caps = true } = {}) {
+    const sideCount = caps ? Math.floor(count * 0.78) : count;
+    for (let i = 0; i < sideCount; i++) {
+      const theta = Math.random() * TAU;
+      const ny = Math.random() * 2 - 1;
+      this._addPoint(points, cx + Math.cos(theta) * radius, cy + ny * height * 0.5, cz + Math.sin(theta) * radius, roleFn(Math.cos(theta), ny, Math.sin(theta)), { size, sparkChance });
+    }
+    for (let i = sideCount; i < count; i++) {
+      const sign = i % 2 === 0 ? 1 : -1;
+      const radial = Math.sqrt(Math.random());
+      const theta = Math.random() * TAU;
+      const nx = Math.cos(theta) * radial;
+      const nz = Math.sin(theta) * radial;
+      this._addPoint(points, cx + nx * radius, cy + sign * height * 0.5, cz + nz * radius, roleFn(nx, sign, nz), { size, sparkChance });
+    }
+  }
+
+  _torusPoints(points, { cx = 0, cy = 0, cz = 0, major = 1, tube = 0.15, count = 100, roleFn = () => 0, size = 0.07, sparkChance = 0.1, axis = 'z' } = {}) {
+    for (let i = 0; i < count; i++) {
+      const u = Math.random() * TAU;
+      const v = Math.random() * TAU;
+      const ring = major + tube * Math.cos(v);
+      const radial = Math.cos(u) * ring;
+      const vertical = Math.sin(u) * ring;
+      const depth = tube * Math.sin(v);
+      if (axis === 'y') {
+        this._addPoint(points, cx + radial, cy + depth, cz + vertical, roleFn(Math.cos(v), Math.sin(v), Math.cos(u)), { size, sparkChance });
+      } else {
+        this._addPoint(points, cx + radial, cy + vertical, cz + depth, roleFn(Math.cos(v), Math.sin(v), Math.cos(u)), { size, sparkChance });
+      }
+    }
+  }
+
+  _boxPoints(points, { cx = 0, cy = 0, cz = 0, w = 1, h = 1, d = 1, count = 100, roleFn = () => 0, size = 0.07, sparkChance = 0.1 } = {}) {
+    const faces = [
+      { area: w * h, at: (u, v) => [cx + u * w * 0.5, cy + v * h * 0.5, cz + d * 0.5] },
+      { area: w * h, at: (u, v) => [cx + u * w * 0.5, cy + v * h * 0.5, cz - d * 0.5] },
+      { area: d * h, at: (u, v) => [cx + w * 0.5, cy + v * h * 0.5, cz + u * d * 0.5] },
+      { area: d * h, at: (u, v) => [cx - w * 0.5, cy + v * h * 0.5, cz + u * d * 0.5] },
+      { area: w * d, at: (u, v) => [cx + u * w * 0.5, cy + h * 0.5, cz + v * d * 0.5] },
+      { area: w * d, at: (u, v) => [cx + u * w * 0.5, cy - h * 0.5, cz + v * d * 0.5] },
+    ];
+    const total = faces.reduce((sum, face) => sum + face.area, 0);
+    for (let i = 0; i < count; i++) {
+      let pick = Math.random() * total;
+      let face = faces[0];
+      for (const candidate of faces) {
+        pick -= candidate.area;
+        if (pick <= 0) {
+          face = candidate;
+          break;
+        }
+      }
+      const u = Math.random() * 2 - 1;
+      const v = Math.random() * 2 - 1;
+      const [x, y, z] = face.at(u, v);
+      this._addPoint(points, x, y, z, roleFn(face, u, v), { size, sparkChance });
+    }
+  }
+
+  _conePoints(points, { cx = 0, cz = 0, baseY = 0, apexY = 1, radius = 1, count = 100, roleFn = () => 0, size = 0.07, sparkChance = 0.1 } = {}) {
+    for (let i = 0; i < count; i++) {
+      const t = Math.sqrt(Math.random());
+      const theta = Math.random() * TAU;
+      const r = radius * t;
+      this._addPoint(points, cx + Math.cos(theta) * r, apexY + (baseY - apexY) * t, cz + Math.sin(theta) * r, roleFn(Math.cos(theta) * t, t, Math.sin(theta) * t), { size, sparkChance });
+    }
+  }
+
+  _starPoints(points, { cx = 0, cy = 0, cz = 0, radius = 1, thickness = 0.2, count = 100, roleFn = () => 0, size = 0.06, sparkChance = 0.2 } = {}) {
+    const tips = [];
+    for (let i = 0; i < 10; i++) {
+      const angle = -Math.PI / 2 + (i / 10) * TAU;
+      const r = i % 2 === 0 ? radius : radius * 0.42;
+      tips.push({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
+    }
+    const triangles = tips.map((tip, index) => {
+      const next = tips[(index + 1) % tips.length];
+      return { tip, next, weight: Math.abs(tip.x * next.y - next.x * tip.y) };
+    });
+    const total = triangles.reduce((sum, item) => sum + item.weight, 0);
+    for (let i = 0; i < count; i++) {
+      let pick = Math.random() * total;
+      let triangle = triangles[0];
+      for (const candidate of triangles) {
+        pick -= candidate.weight;
+        if (pick <= 0) { triangle = candidate; break; }
+      }
+      let u = Math.random();
+      let v = Math.random();
+      if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      const x = triangle.tip.x * u + triangle.next.x * v;
+      const y = triangle.tip.y * u + triangle.next.y * v;
+      const z = (Math.random() - 0.5) * thickness;
+      this._addPoint(points, cx + x, cy + y, cz + z, roleFn(x / radius, y / radius, z), { size, sparkChance });
+    }
+  }
+
+  _dustPoints(points, { cx = 0, cy = 0, cz = 0, rx = 2, ry = 2, rz = 2, count = 100, roleFn = () => 0, size = 0.045, sparkChance = 0.3 } = {}) {
+    for (let i = 0; i < count; i++) {
+      const nx = Math.random() * 2 - 1;
+      const ny = Math.random() * 2 - 1;
+      const nz = Math.random() * 2 - 1;
+      this._addPoint(points, cx + nx * rx, cy + ny * ry, cz + nz * rz, roleFn(nx, ny, nz), { size, sparkChance });
+    }
+  }
+
+  _linePoints(points, { x0, y0, z0, x1, y1, z1, count = 100, role = 0, size = 0.04, sparkChance = 0.02, wobble = 0.06 } = {}) {
+    for (let i = 0; i < count; i++) {
+      const t = i / Math.max(1, count - 1);
+      this._addPoint(points, x0 + (x1 - x0) * t + Math.sin(t * Math.PI) * (Math.random() - 0.5) * wobble, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t + (Math.random() - 0.5) * wobble, role, { size, sparkChance });
+    }
+  }
+
   _randomRole(roleFn, nx, ny) {
     return roleFn(nx, ny, Math.random());
   }
 
-  _buildCanvasShape(spec, count, roleFn) {
+  _canvasShapePoints(spec, count, roleFn, depthScale = 1.55) {
     const { canvas, worldW, worldH, centerY, thickness, sizeBase, sparkChance } = spec;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const width = canvas.width;
@@ -1041,11 +1548,7 @@ export class SceneSculpture {
         if (data[(y * width + x) * 4 + 3] > 64) pixels.push(x, y);
       }
     }
-    if (!pixels.length) {
-      this.active = false;
-      this.group.visible = false;
-      return;
-    }
+    if (!pixels.length) return [];
     const pixelCount = pixels.length / 2;
     const target = Math.min(count, Math.max(1800, pixelCount * 3));
     const points = [];
@@ -1060,7 +1563,7 @@ export class SceneSculpture {
       points.push({
         x: (nx - 0.5) * worldW,
         y: centerY + (ny - 0.5) * worldH,
-        z: (Math.random() - 0.5) * thickness * 1.55,
+        z: (Math.random() - 0.5) * thickness * depthScale,
         role,
         gain: 0.55 + Math.random() * 0.48 + (isSpark ? 0.18 : 0),
         size: sizeBase * (0.65 + Math.random() * 1.05) + (isSpark ? sizeBase * 0.9 : 0),
@@ -1068,7 +1571,17 @@ export class SceneSculpture {
         spark: isSpark,
       });
     }
-    this._commit(points, centerY);
+    return points;
+  }
+
+  _buildCanvasShape(spec, count, roleFn) {
+    const points = this._canvasShapePoints(spec, count, roleFn);
+    if (!points.length) {
+      this.active = false;
+      this.group.visible = false;
+      return;
+    }
+    this._commit(points, spec.centerY);
   }
 
   _buildFireworks(count) {
@@ -1182,7 +1695,7 @@ export class SceneSculpture {
           : String(getNewYearTarget(new Date()).year);
       if (label !== this.yearShowLabel) {
         this.yearShowLabel = label;
-        this._buildCanvasShape(drawYearCanvas(label), this._sceneCount, (nx) => this._yearRole(nx));
+        this._buildYearScene(label, this._sceneCount);
       }
     }
 
@@ -1199,9 +1712,10 @@ export class SceneSculpture {
         camera.position.x - this.group.position.x,
         camera.position.z - this.group.position.z
       );
-      const swing = this.sceneId === 'ring' || this.sceneId === 'heartBalloons' ? 0.34 : 0.26;
+      const textLike = this.sceneId === 'newyear' || this.sceneId === 'delivery';
+      const swing = textLike ? 0.28 : 0.42;
       this.group.rotation.y = facing + Math.sin(elapsed * 0.3) * swing;
-      this.group.rotation.x = Math.sin(elapsed * 0.23 + 0.7) * 0.065;
+      this.group.rotation.x = Math.sin(elapsed * 0.23 + 0.7) * (textLike ? 0.065 : 0.09);
     }
   }
 
